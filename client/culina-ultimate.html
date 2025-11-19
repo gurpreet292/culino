@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Culina - Smart Meal Planning Made Easy</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes slideUp { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    @keyframes float { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-20px); } }
+    @keyframes pulse-glow { 0%, 100% { box-shadow: 0 0 20px rgba(99, 102, 241, 0.5); } 50% { box-shadow: 0 0 40px rgba(99, 102, 241, 0.8); } }
+    @keyframes gradient-shift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+    
+    .animate-fade-in { animation: fadeIn 0.5s ease-out; }
+    .animate-slide-up { animation: slideUp 0.6s ease-out; }
+    .animate-float { animation: float 3s ease-in-out infinite; }
+    .animate-pulse-glow { animation: pulse-glow 2s ease-in-out infinite; }
+    
+    .gradient-bg {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+    
+    .gradient-animated {
+      background: linear-gradient(270deg, #667eea, #764ba2, #f093fb, #4facfe);
+      background-size: 800% 800%;
+      animation: gradient-shift 15s ease infinite;
+    }
+    
+    .glass {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+    
+    .tooltip {
+      position: absolute;
+      background: #1f2937;
+      color: white;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      white-space: nowrap;
+      z-index: 1000;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    
+    .has-tooltip:hover .tooltip {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body class="bg-gray-50">
+  <div id="root"></div>
+  
+  <script type="module">
+    import React from 'https://esm.sh/react@18.2.0';
+    import ReactDOM from 'https://esm.sh/react-dom@18.2.0/client';
+    import { useState, useEffect } from 'https://esm.sh/react@18.2.0';
+
+    const { createElement: h } = React;
+
+    // ============ SAMPLE DATA ============
+    const SAMPLE_RECIPES = [
+      { id: '1', title: 'Grilled Chicken Salad', time: '25 min', difficulty: 'Easy', calories: 380, protein: 35, image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400', ingredients: ['Chicken', 'Lettuce', 'Tomatoes', 'Cucumber'], instructions: 'Grill chicken, chop vegetables, toss with dressing.' },
+      { id: '2', title: 'Salmon Bowl', time: '30 min', difficulty: 'Medium', calories: 520, protein: 42, image: 'https://images.unsplash.com/photo-1467003909585-2f8a72700288?w=400', ingredients: ['Salmon', 'Rice', 'Broccoli', 'Teriyaki'], instructions: 'Cook salmon, prepare rice, steam broccoli.' },
+      { id: '3', title: 'Veggie Buddha Bowl', time: '20 min', difficulty: 'Easy', calories: 350, protein: 15, image: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=400', ingredients: ['Quinoa', 'Chickpeas', 'Avocado', 'Kale'], instructions: 'Cook quinoa, arrange vegetables, add dressing.' },
+      { id: '4', title: 'Pasta Primavera', time: '25 min', difficulty: 'Easy', calories: 420, protein: 18, image: 'https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?w=400', ingredients: ['Pasta', 'Tomatoes', 'Zucchini', 'Basil'], instructions: 'Boil pasta, sauté vegetables, combine.' },
+      { id: '5', title: 'Chicken Stir-Fry', time: '20 min', difficulty: 'Easy', calories: 410, protein: 36, image: 'https://images.unsplash.com/photo-1603133872878-684f208fb84b?w=400', ingredients: ['Chicken', 'Bell Peppers', 'Soy Sauce', 'Rice'], instructions: 'Stir-fry chicken and vegetables quickly.' },
+      { id: '6', title: 'Greek Yogurt Parfait', time: '10 min', difficulty: 'Easy', calories: 280, protein: 20, image: 'https://images.unsplash.com/photo-1488477181946-6428a0291777?w=400', ingredients: ['Yogurt', 'Granola', 'Berries', 'Honey'], instructions: 'Layer yogurt with toppings.' }
+    ];
+
+    // ============ LOGIN PAGE ============
+    function LoginPage({ onLogin }) {
+      const [email, setEmail] = useState('');
+      const [password, setPassword] = useState('');
+      const [isSignup, setIsSignup] = useState(false);
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        if (email) {
+          onLogin({ name: email.split('@')[0], email });
+        }
+      };
+
+      return h('div', { className: 'min-h-screen gradient-animated flex items-center justify-center p-4' },
+        h('div', { className: 'glass rounded-2xl shadow-2xl p-8 max-w-md w-full animate-slide-up' },
+          h('div', { className: 'text-center mb-8' },
+            h('div', { className: 'w-20 h-20 mx-auto gradient-bg rounded-2xl flex items-center justify-center mb-4 animate-float' },
+              h('i', { className: 'fas fa-utensils text-white text-3xl' })
+            ),
+            h('h1', { className: 'text-3xl font-bold text-gray-900 mb-2' }, 'Welcome to Culina'),
+            h('p', { className: 'text-gray-600' }, 'Your AI-powered meal planning assistant')
+          ),
+          
+          h('form', { onSubmit: handleSubmit, className: 'space-y-4' },
+            h('div', null,
+              h('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Email'),
+              h('input', {
+                type: 'email',
+                value: email,
+                onChange: (e) => setEmail(e.target.value),
+                placeholder: 'your@email.com',
+                required: true,
+                className: 'w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent'
+              })
+            ),
+            
+            h('div', null,
+              h('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Password'),
+              h('input', {
+                type: 'password',
+                value: password,
+                onChange: (e) => setPassword(e.target.value),
+                placeholder: '••••••••',
+                required: true,
+                className: 'w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent'
+              })
+            ),
+            
+            h('button', {
+              type: 'submit',
+              className: 'w-full py-3 gradient-bg text-white rounded-lg font-semibold hover:opacity-90 transition-opacity'
+            }, isSignup ? 'Create Account' : 'Sign In'),
+            
+            h('div', { className: 'text-center' },
+              h('button', {
+                type: 'button',
+                onClick: () => setIsSignup(!isSignup),
+                className: 'text-indigo-600 hover:underline text-sm'
+              }, isSignup ? 'Already have an account? Sign in' : "Don't have an account? Sign up")
+            ),
+            
+            h('div', { className: 'relative' },
+              h('div', { className: 'absolute inset-0 flex items-center' },
+                h('div', { className: 'w-full border-t border-gray-300' })
+              ),
+              h('div', { className: 'relative flex justify-center text-sm' },
+                h('span', { className: 'px-2 bg-white text-gray-500' }, 'OR')
+              )
+            ),
+            
+            h('button', {
+              type: 'button',
+              onClick: () => onLogin({ name: 'Demo User', email: 'demo@culina.app' }),
+              className: 'w-full py-3 bg-gray-100 text-gray-700 rounded-lg font-semibold hover:bg-gray-200 transition-colors'
+            }, '🚀 Try Demo (No signup needed)')
+          ),
+          
+          h('div', { className: 'mt-6 text-center text-xs text-gray-500' },
+            'By continuing, you agree to our Terms & Privacy Policy'
+          )
+        )
+      );
+    }
+
+    // ============ ONBOARDING TUTORIAL ============
+    function OnboardingTutorial({ onComplete }) {
+      const [step, setStep] = useState(0);
+      
+      const steps = [
+        {
+          title: 'Welcome to Culina! 👋',
+          description: "Let's take a quick tour to help you get started with meal planning.",
+          icon: 'fa-hand-wave'
+        },
+        {
+          title: 'Browse Recipes 📚',
+          description: 'Explore our collection of delicious recipes. Click on any recipe card to see details.',
+          icon: 'fa-book'
+        },
+        {
+          title: 'Drag & Drop Planning 📅',
+          description: 'Simply drag recipes from the sidebar onto your weekly calendar. It\'s that easy!',
+          icon: 'fa-calendar-alt'
+        },
+        {
+          title: 'Track Your Pantry 🥫',
+          description: 'Add items to your pantry and get alerts when they\'re about to expire.',
+          icon: 'fa-warehouse'
+        },
+        {
+          title: 'Auto-Generate Grocery Lists 🛒',
+          description: 'Your grocery list is automatically created from your meal plan!',
+          icon: 'fa-shopping-cart'
+        },
+        {
+          title: 'You\'re Ready! 🎉',
+          description: 'Start planning your meals and eating healthier today!',
+          icon: 'fa-check-circle'
+        }
+      ];
+
+      const currentStep = steps[step];
+
+      return h('div', { className: 'fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in' },
+        h('div', { className: 'glass rounded-2xl shadow-2xl p-8 max-w-lg w-full animate-slide-up' },
+          h('div', { className: 'text-center' },
+            h('div', { className: 'w-20 h-20 mx-auto gradient-bg rounded-full flex items-center justify-center mb-6' },
+              h('i', { className: `fas ${currentStep.icon} text-white text-3xl` })
+            ),
+            h('h2', { className: 'text-2xl font-bold text-gray-900 mb-3' }, currentStep.title),
+            h('p', { className: 'text-gray-600 mb-8 text-lg' }, currentStep.description),
+            
+            h('div', { className: 'flex gap-2 justify-center mb-6' },
+              steps.map((_, i) =>
+                h('div', {
+                  key: i,
+                  className: `h-2 rounded-full transition-all ${i === step ? 'w-8 bg-indigo-600' : 'w-2 bg-gray-300'}`
+                })
+              )
+            ),
+            
+            h('div', { className: 'flex gap-3' },
+              step > 0 && h('button', {
+                onClick: () => setStep(step - 1),
+                className: 'flex-1 py-3 bg-gray-200 text-gray-700 rounded-lg font-semibold hover:bg-gray-300'
+              }, 'Back'),
+              
+              h('button', {
+                onClick: () => step < steps.length - 1 ? setStep(step + 1) : onComplete(),
+                className: 'flex-1 py-3 gradient-bg text-white rounded-lg font-semibold hover:opacity-90'
+              }, step < steps.length - 1 ? 'Next' : 'Get Started!')
+            ),
+            
+            step < steps.length - 1 && h('button', {
+              onClick: onComplete,
+              className: 'mt-4 text-sm text-gray-500 hover:text-gray-700'
+            }, 'Skip Tutorial')
+          )
+        )
+      );
+    }
+
+    // ============ HELP TOOLTIP ============
+    function HelpButton({ onShow }) {
+      return h('button', {
+        onClick: onShow,
+        className: 'fixed bottom-6 right-6 w-14 h-14 gradient-bg rounded-full shadow-lg flex items-center justify-center text-white hover:scale-110 transition-transform z-40 animate-pulse-glow',
+        title: 'Need help?'
+      },
+        h('i', { className: 'fas fa-question text-xl' })
+      );
+    }
+
+    // ============ MAIN APP ============
+    function MainApp({ user, onLogout }) {
+      const [recipes, setRecipes] = useState(SAMPLE_RECIPES);
+      const [mealPlan, setMealPlan] = useState({});
+      const [selectedRecipe, setSelectedRecipe] = useState(null);
+      const [draggedRecipe, setDraggedRecipe] = useState(null);
+      const [pantry, setPantry] = useState([
+        { id: '1', name: 'Chicken Breast', expires: '2025-11-22', category: 'Meat' },
+        { id: '2', name: 'Broccoli', expires: '2025-11-19', category: 'Vegetables' },
+        { id: '3', name: 'Greek Yogurt', expires: '2025-11-25', category: 'Dairy' }
+      ]);
+      const [showGroceryList, setShowGroceryList] = useState(false);
+
+      const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      const mealTypes = ['Breakfast', 'Lunch', 'Dinner'];
+
+      const handleDragStart = (recipe) => {
+        setDraggedRecipe(recipe);
+      };
+
+      const handleDrop = (day, mealType) => {
+        if (draggedRecipe) {
+          const key = `${day}-${mealType}`;
+          setMealPlan(prev => ({ ...prev, [key]: draggedRecipe }));
+          setDraggedRecipe(null);
+        }
+      };
+
+      const handleRemoveMeal = (day, mealType) => {
+        const key = `${day}-${mealType}`;
+        setMealPlan(prev => {
+          const newPlan = { ...prev };
+          delete newPlan[key];
+          return newPlan;
+        });
+      };
+
+      const groceryList = Object.values(mealPlan).reduce((acc, recipe) => {
+        if (recipe && recipe.ingredients) {
+          recipe.ingredients.forEach(ing => {
+            if (!acc.includes(ing)) acc.push(ing);
+          });
+        }
+        return acc;
+      }, []);
+
+      const isExpiringSoon = (date) => {
+        const days = Math.ceil((new Date(date) - new Date()) / (1000 * 60 * 60 * 24));
+        return days <= 3 && days >= 0;
+      };
+
+      return h('div', { className: 'min-h-screen bg-gray-50' },
+        // Header
+        h('header', { className: 'bg-white border-b border-gray-200 shadow-sm sticky top-0 z-30' },
+          h('div', { className: 'max-w-7xl mx-auto px-4 py-4' },
+            h('div', { className: 'flex items-center justify-between' },
+              h('div', { className: 'flex items-center gap-3' },
+                h('div', { className: 'w-10 h-10 gradient-bg rounded-lg flex items-center justify-center' },
+                  h('i', { className: 'fas fa-utensils text-white' })
+                ),
+                h('div', null,
+                  h('h1', { className: 'text-xl font-bold text-gray-900' }, 'Culina'),
+                  h('p', { className: 'text-xs text-gray-500' }, 'Smart Meal Planning')
+                )
+              ),
+              h('div', { className: 'flex items-center gap-4' },
+                h('button', {
+                  onClick: () => setShowGroceryList(true),
+                  className: 'relative px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors'
+                },
+                  h('i', { className: 'fas fa-shopping-cart mr-2' }),
+                  'Grocery List',
+                  groceryList.length > 0 && h('span', { className: 'absolute -top-2 -right-2 w-6 h-6 bg-red-500 rounded-full flex items-center justify-center text-xs' }, groceryList.length)
+                ),
+                h('div', { className: 'flex items-center gap-2' },
+                  h('span', { className: 'text-sm text-gray-700 hidden sm:block' }, `Hi, ${user.name}!`),
+                  h('button', {
+                    onClick: onLogout,
+                    className: 'px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors'
+                  }, 'Logout')
+                )
+              )
+            )
+          )
+        ),
+
+        // Main Content
+        h('div', { className: 'max-w-7xl mx-auto p-4' },
+          h('div', { className: 'grid grid-cols-1 lg:grid-cols-4 gap-6' },
+            // Sidebar - Recipe Library
+            h('div', { className: 'lg:col-span-1 space-y-4' },
+              h('div', { className: 'bg-white rounded-xl shadow-sm p-4 border border-gray-200' },
+                h('h2', { className: 'text-lg font-bold text-gray-900 mb-4 flex items-center gap-2' },
+                  h('i', { className: 'fas fa-book text-indigo-600' }),
+                  'Recipe Library'
+                ),
+                h('div', { className: 'space-y-3 max-h-[calc(100vh-200px)] overflow-y-auto' },
+                  recipes.map(recipe =>
+                    h('div', {
+                      key: recipe.id,
+                      draggable: true,
+                      onDragStart: () => handleDragStart(recipe),
+                      onClick: () => setSelectedRecipe(recipe),
+                      className: 'bg-white border-2 border-gray-200 rounded-lg p-3 cursor-move hover:border-indigo-400 hover:shadow-md transition-all'
+                    },
+                      h('div', { className: 'flex gap-3' },
+                        h('img', { src: recipe.image, className: 'w-16 h-16 rounded-lg object-cover', alt: recipe.title }),
+                        h('div', { className: 'flex-1 min-w-0' },
+                          h('h3', { className: 'font-semibold text-gray-900 text-sm truncate' }, recipe.title),
+                          h('div', { className: 'flex items-center gap-2 text-xs text-gray-600 mt-1' },
+                            h('span', null, h('i', { className: 'far fa-clock mr-1' }), recipe.time),
+                            h('span', { className: 'px-2 py-0.5 bg-green-100 text-green-700 rounded-full' }, recipe.difficulty)
+                          ),
+                          h('div', { className: 'text-xs text-gray-500 mt-1' }, `${recipe.calories} cal • ${recipe.protein}g protein`)
+                        )
+                      )
+                    )
+                  )
+                )
+              ),
+
+              // Pantry
+              h('div', { className: 'bg-white rounded-xl shadow-sm p-4 border border-gray-200' },
+                h('h3', { className: 'text-lg font-bold text-gray-900 mb-3 flex items-center gap-2' },
+                  h('i', { className: 'fas fa-warehouse text-indigo-600' }),
+                  'Pantry'
+                ),
+                h('div', { className: 'space-y-2' },
+                  pantry.map(item =>
+                    h('div', {
+                      key: item.id,
+                      className: `p-3 rounded-lg ${isExpiringSoon(item.expires) ? 'bg-yellow-50 border-2 border-yellow-300' : 'bg-gray-50'}`
+                    },
+                      h('div', { className: 'flex items-center justify-between' },
+                        h('div', null,
+                          h('div', { className: 'font-medium text-sm text-gray-900' }, item.name),
+                          h('div', { className: 'text-xs text-gray-500' }, item.category)
+                        ),
+                        isExpiringSoon(item.expires) && h('i', { className: 'fas fa-exclamation-triangle text-yellow-600' })
+                      ),
+                      h('div', { className: `text-xs mt-1 ${isExpiringSoon(item.expires) ? 'text-yellow-700 font-medium' : 'text-gray-500'}` },
+                        `Expires: ${item.expires}`
+                      )
+                    )
+                  )
+                )
+              )
+            ),
+
+            // Calendar
+            h('div', { className: 'lg:col-span-3' },
+              h('div', { className: 'bg-white rounded-xl shadow-sm p-4 border border-gray-200' },
+                h('div', { className: 'flex items-center justify-between mb-4' },
+                  h('h2', { className: 'text-lg font-bold text-gray-900 flex items-center gap-2' },
+                    h('i', { className: 'fas fa-calendar-alt text-indigo-600' }),
+                    'Weekly Meal Plan'
+                  ),
+                  h('div', { className: 'text-sm text-gray-500' },
+                    'Drag recipes from left to plan your week'
+                  )
+                ),
+                
+                h('div', { className: 'overflow-x-auto' },
+                  h('div', { className: 'inline-grid grid-cols-7 gap-2 min-w-full' },
+                    days.map(day =>
+                      h('div', { key: day, className: 'min-w-[150px]' },
+                        h('div', { className: 'text-center font-bold text-gray-700 mb-2 py-2 bg-gray-50 rounded-lg' }, day),
+                        h('div', { className: 'space-y-2' },
+                          mealTypes.map(mealType => {
+                            const key = `${day}-${mealType}`;
+                            const meal = mealPlan[key];
+                            
+                            return h('div', {
+                              key: mealType,
+                              onDragOver: (e) => e.preventDefault(),
+                              onDrop: () => handleDrop(day, mealType),
+                              className: 'min-h-[100px] border-2 border-dashed border-gray-300 rounded-lg p-2 hover:border-indigo-400 hover:bg-indigo-50 transition-all'
+                            },
+                              h('div', { className: 'text-xs font-semibold text-gray-600 mb-1' }, mealType),
+                              meal ? h('div', { className: 'bg-gradient-to-br from-indigo-500 to-purple-600 text-white rounded-lg p-2 relative group' },
+                                h('div', { className: 'flex items-center gap-2' },
+                                  h('img', { src: meal.image, className: 'w-10 h-10 rounded object-cover', alt: '' }),
+                                  h('div', { className: 'flex-1 min-w-0' },
+                                    h('div', { className: 'text-xs font-semibold truncate' }, meal.title),
+                                    h('div', { className: 'text-xs opacity-90' }, `${meal.calories} cal`)
+                                  )
+                                ),
+                                h('button', {
+                                  onClick: () => handleRemoveMeal(day, mealType),
+                                  className: 'absolute -top-1 -right-1 w-5 h-5 bg-red-500 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity'
+                                }, h('i', { className: 'fas fa-times text-white text-xs' }))
+                              ) : h('div', { className: 'flex items-center justify-center h-full text-gray-400 text-xs' },
+                                h('i', { className: 'fas fa-plus-circle mr-1' }),
+                                'Drop here'
+                              )
+                            );
+                          })
+                        )
+                      )
+                    )
+                  )
+                )
+              )
+            )
+          )
+        ),
+
+        // Recipe Detail Modal
+        selectedRecipe && h('div', {
+          className: 'fixed inset-0 bg-black/50 backdrop-blur-sm z-40 flex items-center justify-center p-4',
+          onClick: () => setSelectedRecipe(null)
+        },
+          h('div', {
+            className: 'bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto',
+            onClick: (e) => e.stopPropagation()
+          },
+            h('div', { className: 'relative' },
+              h('img', { src: selectedRecipe.image, className: 'w-full h-64 object-cover rounded-t-2xl', alt: selectedRecipe.title }),
+              h('button', {
+                onClick: () => setSelectedRecipe(null),
+                className: 'absolute top-4 right-4 w-10 h-10 bg-white rounded-full shadow-lg flex items-center justify-center hover:bg-gray-100'
+              }, h('i', { className: 'fas fa-times text-gray-600' }))
+            ),
+            h('div', { className: 'p-6' },
+              h('h2', { className: 'text-2xl font-bold text-gray-900 mb-4' }, selectedRecipe.title),
+              h('div', { className: 'flex gap-4 mb-6' },
+                h('div', { className: 'flex items-center gap-2 text-sm' },
+                  h('i', { className: 'far fa-clock text-indigo-600' }),
+                  selectedRecipe.time
+                ),
+                h('div', { className: 'flex items-center gap-2 text-sm' },
+                  h('i', { className: 'fas fa-fire text-red-600' }),
+                  `${selectedRecipe.calories} calories`
+                ),
+                h('div', { className: 'flex items-center gap-2 text-sm' },
+                  h('i', { className: 'fas fa-dumbbell text-purple-600' }),
+                  `${selectedRecipe.protein}g protein`
+                )
+              ),
+              h('div', { className: 'mb-6' },
+                h('h3', { className: 'font-bold text-gray-900 mb-2' }, 'Ingredients:'),
+                h('ul', { className: 'list-disc list-inside space-y-1' },
+                  selectedRecipe.ingredients.map((ing, i) =>
+                    h('li', { key: i, className: 'text-gray-700' }, ing)
+                  )
+                )
+              ),
+              h('div', null,
+                h('h3', { className: 'font-bold text-gray-900 mb-2' }, 'Instructions:'),
+                h('p', { className: 'text-gray-700 leading-relaxed' }, selectedRecipe.instructions)
+              )
+            )
+          )
+        ),
+
+        // Grocery List Modal
+        showGroceryList && h('div', {
+          className: 'fixed inset-0 bg-black/50 backdrop-blur-sm z-40 flex items-center justify-center p-4',
+          onClick: () => setShowGroceryList(false)
+        },
+          h('div', {
+            className: 'bg-white rounded-2xl shadow-2xl max-w-md w-full',
+            onClick: (e) => e.stopPropagation()
+          },
+            h('div', { className: 'p-6' },
+              h('div', { className: 'flex items-center justify-between mb-4' },
+                h('h2', { className: 'text-xl font-bold text-gray-900 flex items-center gap-2' },
+                  h('i', { className: 'fas fa-shopping-cart text-green-600' }),
+                  'Grocery List'
+                ),
+                h('button', {
+                  onClick: () => setShowGroceryList(false),
+                  className: 'w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center'
+                }, h('i', { className: 'fas fa-times text-gray-600' }))
+              ),
+              groceryList.length > 0 ? h('div', { className: 'space-y-2' },
+                groceryList.map((item, i) =>
+                  h('div', { key: i, className: 'flex items-center gap-3 p-3 bg-gray-50 rounded-lg' },
+                    h('input', { type: 'checkbox', className: 'w-5 h-5 text-indigo-600 rounded' }),
+                    h('span', { className: 'text-gray-700' }, item)
+                  )
+                )
+              ) : h('div', { className: 'text-center py-8 text-gray-500' },
+                h('i', { className: 'fas fa-shopping-basket text-4xl mb-3 text-gray-300' }),
+                h('p', null, 'Add meals to your plan to generate a grocery list!')
+              )
+            )
+          )
+        )
+      );
+    }
+
+    // ============ ROOT APP ============
+    function App() {
+      const [user, setUser] = useState(null);
+      const [showOnboarding, setShowOnboarding] = useState(false);
+      const [showTutorial, setShowTutorial] = useState(false);
+
+      const handleLogin = (userData) => {
+        setUser(userData);
+        setShowOnboarding(true);
+      };
+
+      const handleLogout = () => {
+        setUser(null);
+        setShowOnboarding(false);
+      };
+
+      const handleCompleteOnboarding = () => {
+        setShowOnboarding(false);
+      };
+
+      if (!user) {
+        return h(LoginPage, { onLogin: handleLogin });
+      }
+
+      return h('div', null,
+        h(MainApp, { user, onLogout: handleLogout }),
+        showOnboarding && h(OnboardingTutorial, { onComplete: handleCompleteOnboarding }),
+        !showOnboarding && h(HelpButton, { onShow: () => setShowOnboarding(true) })
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+  </script>
+</body>
+</html>

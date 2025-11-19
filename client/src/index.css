@@ -1,0 +1,25 @@
+/* Minimal fallback CSS to avoid toolchain-specific at-rules when Tailwind isn't installed.
+	This removes linter/unknown-at-rule errors in environments without PostCSS/Tailwind.
+	NOTE: The rest of the app uses Tailwind utility classes; without Tailwind these classes will
+	have no effect. This file provides basic layout and typographic defaults so the app remains readable.
+*/
+html, body, #root { height: 100%; margin: 0; }
+body { background: #f8fafc; color: #0f172a; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; }
+
+/* Basic utility fallbacks used in components for minimal layout */
+.container { max-width: 1024px; margin: 0 auto; padding: 1rem; }
+.flex { display: flex; }
+.items-center { align-items: center; }
+.justify-between { justify-content: space-between; }
+.p-4 { padding: 1rem; }
+.p-6 { padding: 1.5rem; }
+.bg-white { background: #ffffff; }
+.rounded { border-radius: 0.5rem; }
+.shadow-sm { box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06); }
+.border { border: 1px solid #e6eef7; }
+.text-sm { font-size: 0.875rem; }
+.text-lg { font-size: 1.125rem; }
+.font-semibold { font-weight: 600; }
+.font-bold { font-weight: 700; }
+.mx-auto { margin-left: auto; margin-right: auto; }
+

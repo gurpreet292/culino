@@ -1,0 +1,104 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Culina — Static Preview</title>
+    <style>
+      body{ font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; background:#f8fafc; margin:0; color:#0f172a }
+      .app{ display:flex; min-height:100vh }
+      aside{ width:320px; background:#fff; border-right:1px solid #e6edf3; padding:20px }
+      main{ flex:1; padding:24px }
+      .recipe{ display:flex; gap:12px; align-items:center; padding:8px; border-radius:8px; background:#fff; margin-bottom:12px; box-shadow:0 1px 2px rgba(15,23,42,0.04) }
+      .recipe img{ width:56px; height:56px; object-fit:cover; border-radius:8px }
+      .calendar{ display:grid; grid-template-columns:repeat(7,1fr); gap:12px }
+      .day{ background:#fff; padding:10px; border-radius:8px; border:1px solid #eef2f7 }
+      .slot{ margin-top:8px; padding:8px; border-radius:6px; background:#fbfdff; border:1px dashed #e6eefb; min-height:52px; display:flex; align-items:center; justify-content:space-between }
+      .pantry{ background:#fff; padding:12px; border-radius:8px; border:1px solid #eef2f7 }
+      .chat{ background:#fff; padding:12px; border-radius:8px; border:1px solid #eef2f7; margin-top:12px }
+      .btn{ background:#4f46e5; color:white; border:none; padding:8px 10px; border-radius:6px; cursor:pointer }
+      .muted{ color:#64748b; font-size:13px }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <aside>
+        <h2 style="margin:0 0 12px 0">Recipe Book</h2>
+        <div class="recipe"><img src="https://images.unsplash.com/photo-1504674900247-0877df9cc836?q=80&w=400&auto=format&fit=crop&ixlib=rb-4.0.3&s=7f7b9b2c" alt=""/><div><div style="font-weight:600">Spicy Chicken & Broccoli</div><div class="muted">Chicken • Broccoli • Chili</div></div></div>
+        <div class="recipe"><img src="https://images.unsplash.com/photo-1512058564366-c9e3a9e8a7d5?q=80&w=400&auto=format&fit=crop&ixlib=rb-4.0.3&s=2c5b3e" alt=""/><div><div style="font-weight:600">Vegetarian Stir-Fry</div><div class="muted">Tofu • Carrots • Peppers</div></div></div>
+
+        <div style="margin-top:18px"><h3 style="margin:0 0 8px 0">AI Recipe</h3>
+          <div class="chat">
+            <div class="muted">Type a prompt and click Generate (mocked in static preview)</div>
+            <textarea style="width:100%;height:64px;margin-top:8px;padding:8px;border-radius:6px;border:1px solid #e6eef7"></textarea>
+            <div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="btn">Generate</button></div>
+          </div>
+        </div>
+      </aside>
+
+      <main>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+          <h1 style="margin:0">Meal Calendar</h1>
+          <div style="display:flex;gap:8px;align-items:center"><input placeholder="householdId (dev)" style="padding:8px;border-radius:6px;border:1px solid #e6eef7"/><button class="btn">Set Household</button></div>
+        </div>
+
+        <div class="calendar">
+          <div class="day"><div style="font-weight:600">Mon 17</div>
+            <div class="slot"><div><strong>Breakfast</strong></div></div>
+            <div class="slot"><div><strong>Lunch</strong></div></div>
+            <div class="slot"><div style="display:flex;align-items:center;gap:8px"><img src="https://images.unsplash.com/photo-1504674900247-0877df9cc836?q=80&w=200&auto=format&fit=crop&ixlib=rb-4.0.3&s=7f7b9b2c" style="width:36px;height:36px;border-radius:6px"/>Spicy Chicken</div></div>
+          </div>
+          <div class="day"><div style="font-weight:600">Tue 18</div>
+            <div class="slot">Drop a recipe here</div>
+            <div class="slot">Drop a recipe here</div>
+            <div class="slot">Drop a recipe here</div>
+          </div>
+          <div class="day"><div style="font-weight:600">Wed 19</div>
+            <div class="slot">Drop a recipe here</div>
+            <div class="slot">Drop a recipe here</div>
+            <div class="slot">Drop a recipe here</div>
+          </div>
+          <div class="day"><div style="font-weight:600">Thu 20</div>
+            <div class="slot">Drop a recipe here</div>
+            <div class="slot">Drop a recipe here</div>
+            <div class="slot">Drop a recipe here</div>
+          </div>
+          <div class="day"><div style="font-weight:600">Fri 21</div>
+            <div class="slot">Drop a recipe here</div>
+            <div class="slot">Drop a recipe here</div>
+            <div class="slot">Drop a recipe here</div>
+          </div>
+          <div class="day"><div style="font-weight:600">Sat 22</div>
+            <div class="slot">Drop a recipe here</div>
+            <div class="slot">Drop a recipe here</div>
+            <div class="slot">Drop a recipe here</div>
+          </div>
+          <div class="day"><div style="font-weight:600">Sun 23</div>
+            <div class="slot">Drop a recipe here</div>
+            <div class="slot">Drop a recipe here</div>
+            <div class="slot">Drop a recipe here</div>
+          </div>
+        </div>
+
+        <div style="margin-top:16px;display:flex;gap:12px">
+          <div style="flex:1" class="pantry">
+            <h3 style="margin:0 0 8px 0">Pantry</h3>
+            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">
+              <div style="padding:8px;border-radius:6px;background:#fff;border:1px solid #eef2f7">Milk — Expires 2025-11-20</div>
+              <div style="padding:8px;border-radius:6px;background:#fff;border:1px solid #eef2f7">Broccoli — Expires 2025-11-18</div>
+            </div>
+            <div style="margin-top:8px;display:flex;gap:8px"><input style="flex:1;padding:8px;border-radius:6px;border:1px solid #e6eef7" placeholder="Add pantry item"/><button class="btn">Add</button></div>
+          </div>
+
+          <div style="width:320px">
+            <div class="chat"><h3 style="margin:0 0 8px 0">AI Brainstorm</h3>
+              <div class="muted">Example: "We have chicken and broccoli. Suggest a spicy dinner."</div>
+              <textarea style="width:100%;height:90px;margin-top:8px;padding:8px;border-radius:6px;border:1px solid #e6eef7"></textarea>
+              <div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="btn">Generate</button></div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

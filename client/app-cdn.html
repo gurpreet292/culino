@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Culina - Meal Planner (CDN Version)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50">
+  <div id="root"></div>
+  
+  <script type="module">
+    import React from 'https://esm.sh/react@18.2.0';
+    import ReactDOM from 'https://esm.sh/react-dom@18.2.0/client';
+    import { useState } from 'https://esm.sh/react@18.2.0';
+
+    const { createElement: h } = React;
+
+    function App() {
+      const [householdId, setHouseholdId] = useState('');
+      const recipes = [
+        { id: '1', title: 'Spicy Chicken & Broccoli', ingredients: ['Chicken', 'Broccoli', 'Chili'], imageUrl: 'https://images.unsplash.com/photo-1588137378633-dea1336ce1e2?w=400' },
+        { id: '2', title: 'Vegetarian Stir-Fry', ingredients: ['Tofu', 'Carrots', 'Peppers'], imageUrl: 'https://images.unsplash.com/photo-1512058564366-18510be2db19?w=400' }
+      ];
+
+      return h('div', { className: 'min-h-screen flex' },
+        h('aside', { className: 'w-80 p-4 border-r bg-white' },
+          h('h2', { className: 'text-xl font-semibold mb-4' }, 'Recipe Book'),
+          h('div', { className: 'space-y-3' },
+            recipes.map(r => 
+              h('div', { key: r.id, className: 'bg-white p-3 shadow-sm rounded border' },
+                h('div', { className: 'flex items-center gap-3' },
+                  h('img', { src: r.imageUrl, className: 'w-16 h-16 object-cover rounded', alt: r.title }),
+                  h('div', null,
+                    h('div', { className: 'font-semibold' }, r.title),
+                    h('div', { className: 'text-sm text-gray-500' }, r.ingredients.join(' • '))
+                  )
+                )
+              )
+            )
+          )
+        ),
+        h('main', { className: 'flex-1 p-6' },
+          h('div', { className: 'max-w-6xl mx-auto' },
+            h('h1', { className: 'text-2xl font-bold mb-4' }, 'Meal Calendar'),
+            h('div', { className: 'grid grid-cols-7 gap-3 mb-8' },
+              ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day, i) =>
+                h('div', { key: i, className: 'border rounded bg-white p-2' },
+                  h('div', { className: 'text-sm font-semibold mb-2' }, day),
+                  ['Breakfast', 'Lunch', 'Dinner'].map(meal =>
+                    h('div', { key: meal, className: 'mt-2 p-2 border border-dashed rounded min-h-16 text-center' },
+                      h('div', { className: 'text-xs text-gray-500 mb-1' }, meal),
+                      h('div', { className: 'text-xs text-gray-400' }, '+ Add')
+                    )
+                  )
+                )
+              )
+            ),
+            h('h2', { className: 'text-lg font-semibold mb-2' }, 'Pantry'),
+            h('div', { className: 'bg-white p-4 rounded border' },
+              h('div', { className: 'text-sm text-gray-600 mb-4' }, 
+                '✅ Real React app running from CDN (no npm install needed!)'
+              ),
+              h('div', { className: 'grid grid-cols-2 gap-3' },
+                h('div', { className: 'p-2 border rounded' }, '🥛 Milk — Expires Nov 20'),
+                h('div', { className: 'p-2 border rounded bg-yellow-50' }, '🥦 Broccoli — Expires Nov 18 ⚠️')
+              )
+            )
+          )
+        )
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+  </script>
+</body>
+</html>

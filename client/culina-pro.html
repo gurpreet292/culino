@@ -1,0 +1,2524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Culina Pro - Smart Meal Planning Platform</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- UMD builds for offline-friendly React usage (fallback to globals) -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <style>
+    @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    @keyframes slideIn { from { transform: translateX(-20px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    @keyframes shimmer { 0% { background-position: -1000px 0; } 100% { background-position: 1000px 0; } }
+    @keyframes float { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-10px); } }
+    @keyframes glow { 0%, 100% { box-shadow: 0 0 20px rgba(102, 126, 234, 0.5); } 50% { box-shadow: 0 0 40px rgba(118, 75, 162, 0.8); } }
+    @keyframes gradient-shift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+    @keyframes bounce-in { 0% { transform: scale(0.3); opacity: 0; } 50% { transform: scale(1.05); } 70% { transform: scale(0.9); } 100% { transform: scale(1); opacity: 1; } }
+    @keyframes sparkle { 0%, 100% { opacity: 0; transform: scale(0); } 50% { opacity: 1; transform: scale(1); } }
+    
+    .animate-slide-up { animation: slideUp 0.4s ease-out; }
+    .animate-slide-in { animation: slideIn 0.3s ease-out; }
+    .animate-pulse { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+    .animate-float { animation: float 3s ease-in-out infinite; }
+    .animate-glow { animation: glow 2s ease-in-out infinite; }
+    .animate-bounce-in { animation: bounce-in 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55); }
+    
+    .recipe-card { 
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); 
+      position: relative;
+      overflow: hidden;
+    }
+    .recipe-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+      transition: left 0.5s;
+    }
+    .recipe-card:hover::before { left: 100%; }
+    .recipe-card:hover { transform: translateY(-8px) scale(1.02); box-shadow: 0 20px 40px rgba(0,0,0,0.2); }
+    
+    .dragging { opacity: 0.5; transform: rotate(5deg) scale(0.95); }
+    .drag-over { 
+      background: linear-gradient(135deg, #dbeafe 0%, #e0e7ff 100%) !important; 
+      transform: scale(1.05); 
+      box-shadow: 0 0 30px rgba(102, 126, 234, 0.5);
+    }
+    
+    .glass { 
+      background: rgba(255, 255, 255, 0.85); 
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+    
+    .gradient-text { 
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+      -webkit-background-clip: text; 
+      background-clip: text;
+      -webkit-text-fill-color: transparent; 
+    }
+    
+    .gradient-bg-animated {
+      background: linear-gradient(270deg, #667eea, #764ba2, #f093fb, #667eea);
+      background-size: 400% 400%;
+      animation: gradient-shift 8s ease infinite;
+    }
+    
+    .shimmer { 
+      background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%); 
+      background-size: 1000px 100%; 
+      animation: shimmer 2s infinite; 
+    }
+    
+    .star-rating { display: inline-flex; gap: 2px; }
+    .star-rating .star { 
+      cursor: pointer; 
+      transition: all 0.2s;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1));
+    }
+    .star-rating .star:hover { transform: scale(1.3) rotate(15deg); }
+    
+    .modal-backdrop { 
+      background: rgba(0, 0, 0, 0.6); 
+      backdrop-filter: blur(8px); 
+    }
+    
+    .tab-active { border-bottom: 3px solid #667eea; color: #667eea; }
+    .progress-bar { transition: width 0.5s ease-out; }
+    
+    .sparkle {
+      position: absolute;
+      width: 4px;
+      height: 4px;
+      background: white;
+      border-radius: 50%;
+      animation: sparkle 1.5s ease-in-out infinite;
+    }
+    
+    .meal-slot-shine {
+      position: relative;
+      overflow: hidden;
+    }
+    .meal-slot-shine::after {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle, rgba(255,255,255,0.3) 0%, transparent 70%);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .meal-slot-shine:hover::after { opacity: 1; }
+    
+    .category-badge {
+      position: relative;
+      overflow: hidden;
+    }
+    .category-badge::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+      animation: shimmer 3s infinite;
+    }
+    
+    /* Tutorial/Onboarding Styles */
+    .tutorial-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.8);
+      z-index: 999;
+      backdrop-filter: blur(4px);
+    }
+    
+    .tutorial-spotlight {
+      position: relative;
+      z-index: 1001;
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.8);
+      border-radius: 12px;
+    }
+    
+    .tutorial-tooltip {
+      position: fixed;
+      z-index: 1002;
+      max-width: 350px;
+      animation: bounce-in 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    }
+    
+    .pulse-ring {
+      animation: pulse-ring 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    
+    @keyframes pulse-ring {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.1); opacity: 0.5; }
+    }
+    
+    .dark-mode {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    }
+    
+    .dark-mode .glass {
+      background: rgba(30, 30, 50, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #e0e0e0;
+    }
+    
+    .dark-mode .bg-white {
+      background: rgba(30, 30, 50, 0.95) !important;
+      color: #e0e0e0;
+    }
+    
+    .timer-circle {
+      transform: rotate(-90deg);
+      transform-origin: center;
+    }
+    
+    .achievement-badge {
+      animation: badge-shine 2s ease-in-out infinite;
+    }
+    
+    @keyframes badge-shine {
+      0%, 100% { filter: brightness(1); }
+      50% { filter: brightness(1.3) drop-shadow(0 0 10px gold); }
+    }
+    
+    .recipe-flip {
+      transition: transform 0.6s;
+      transform-style: preserve-3d;
+    }
+    
+    .recipe-flip:hover {
+      transform: rotateY(180deg);
+    }
+
+    /* Music Player Styles */
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f1f1;
+      border-radius: 10px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border-radius: 10px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+    }
+
+    .slider {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #e5e7eb;
+      outline: none;
+      border-radius: 10px;
+    }
+    .slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      cursor: pointer;
+      border-radius: 50%;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+      transition: all 0.2s;
+    }
+    .slider::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.5);
+    }
+    .slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      cursor: pointer;
+      border-radius: 50%;
+      border: none;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+      transition: all 0.2s;
+    }
+    .slider::-moz-range-thumb:hover {
+      transform: scale(1.2);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.5);
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-50">
+  <div id="root"></div>
+  
+  <script>
+    // Wrap the entire app in a try/catch so runtime errors are visible in the page and console.
+    try {
+      console.log('Culina Pro script starting');
+      // Use UMD globals (React/ReactDOM) instead of ESM imports for more compatible environments
+      const React = window.React;
+      const ReactDOM = window.ReactDOM;
+      const { createElement: h, Fragment, useState, useEffect, useCallback, useMemo } = React;
+
+      // ============ UTILITY FUNCTIONS ============
+      const formatDate = (dateStr) => {
+        const date = new Date(dateStr);
+        return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      };
+
+    const calculateNutrition = (recipes) => {
+      return recipes.reduce((acc, recipe) => {
+        acc.calories += recipe.calories || 0;
+        acc.protein += recipe.protein || 0;
+        acc.carbs += recipe.carbs || 0;
+        acc.fat += recipe.fat || 0;
+        return acc;
+      }, { calories: 0, protein: 0, carbs: 0, fat: 0 });
+    };
+
+    // ============ INTRO/LANDING PAGE ============
+    function IntroPage({ onGetStarted }) {
+      const [activeFeature, setActiveFeature] = useState(0);
+      const [showDemo, setShowDemo] = useState(false);
+
+      const features = [
+        { icon: 'fa-calendar-alt', title: 'Smart Planning', desc: 'Plan your entire week in minutes' },
+        { icon: 'fa-utensils', title: '1000+ Recipes', desc: 'Delicious meals for every taste' },
+        { icon: 'fa-brain', title: 'AI Powered', desc: 'Personalized recommendations' },
+        { icon: 'fa-shopping-cart', title: 'Auto Lists', desc: 'Grocery lists generated instantly' }
+      ];
+
+      useEffect(() => {
+        const interval = setInterval(() => {
+          setActiveFeature((prev) => (prev + 1) % features.length);
+        }, 3000);
+        return () => clearInterval(interval);
+      }, []);
+
+      return h('div', { className: 'min-h-screen gradient-bg-animated overflow-hidden' },
+        // Animated background circles
+        h('div', { className: 'absolute inset-0 overflow-hidden pointer-events-none' },
+          h('div', { className: 'absolute w-96 h-96 bg-purple-500/20 rounded-full blur-3xl -top-48 -left-48 animate-float' }),
+          h('div', { className: 'absolute w-96 h-96 bg-blue-500/20 rounded-full blur-3xl top-1/4 right-0 animate-float', style: { animationDelay: '1s' } }),
+          h('div', { className: 'absolute w-96 h-96 bg-pink-500/20 rounded-full blur-3xl bottom-0 left-1/4 animate-float', style: { animationDelay: '2s' } })
+        ),
+
+        // Content
+        h('div', { className: 'relative z-10 min-h-screen flex flex-col' },
+          // Header
+          h('header', { className: 'p-6 flex items-center justify-between' },
+            h('div', { className: 'flex items-center gap-3 animate-slide-in' },
+              h('div', { className: 'w-12 h-12 bg-white/90 rounded-xl flex items-center justify-center shadow-lg animate-glow' },
+                h('i', { className: 'fas fa-utensils text-indigo-600 text-2xl' })
+              ),
+              h('span', { className: 'text-2xl font-bold text-white' }, 'Culina Pro')
+            ),
+            h('button', {
+              onClick: onGetStarted,
+              className: 'px-6 py-2 bg-white/90 text-indigo-600 rounded-lg font-semibold hover:bg-white transition-all shadow-lg animate-slide-in'
+            }, 'Sign In')
+          ),
+
+          // Hero Section
+          h('div', { className: 'flex-1 flex items-center justify-center px-6' },
+            h('div', { className: 'max-w-6xl w-full grid grid-cols-1 lg:grid-cols-2 gap-12 items-center' },
+              // Left side - Text content
+              h('div', { className: 'text-center lg:text-left space-y-6 animate-slide-up' },
+                h('h1', { className: 'text-5xl md:text-6xl lg:text-7xl font-bold text-white leading-tight' },
+                  'Meal Planning',
+                  h('br'),
+                  h('span', { className: 'text-yellow-300' }, 'Made Simple')
+                ),
+                h('p', { className: 'text-xl md:text-2xl text-white/90 leading-relaxed' },
+                  'Plan your meals, track nutrition, and generate grocery lists with AI-powered recommendations'
+                ),
+                h('div', { className: 'flex flex-col sm:flex-row gap-4 justify-center lg:justify-start' },
+                  h('button', {
+                    onClick: onGetStarted,
+                    className: 'px-8 py-4 bg-white text-indigo-600 rounded-xl font-bold text-lg hover:scale-105 transition-transform shadow-2xl animate-bounce-in flex items-center justify-center gap-2'
+                  },
+                    h('i', { className: 'fas fa-rocket' }),
+                    'Get Started Free'
+                  ),
+                  h('button', {
+                    onClick: () => setShowDemo(true),
+                    className: 'px-8 py-4 bg-white/10 backdrop-blur text-white rounded-xl font-bold text-lg hover:bg-white/20 transition-all border-2 border-white/30 flex items-center justify-center gap-2'
+                  },
+                    h('i', { className: 'fas fa-play-circle' }),
+                    'Watch Demo'
+                  )
+                ),
+                
+                // Stats
+                h('div', { className: 'grid grid-cols-3 gap-6 pt-8' },
+                  [
+                    { number: '10K+', label: 'Active Users' },
+                    { number: '50K+', label: 'Recipes' },
+                    { number: '4.9★', label: 'Rating' }
+                  ].map((stat, i) =>
+                    h('div', { key: i, className: 'text-center animate-slide-up', style: { animationDelay: `${i * 0.1}s` } },
+                      h('div', { className: 'text-3xl font-bold text-white' }, stat.number),
+                      h('div', { className: 'text-sm text-white/70' }, stat.label)
+                    )
+                  )
+                )
+              ),
+
+              // Right side - Floating cards
+              h('div', { className: 'relative h-96 lg:h-[500px]' },
+                // Recipe cards floating
+                h('div', { className: 'absolute top-0 left-0 w-64 glass rounded-2xl p-4 shadow-2xl animate-float' },
+                  h('img', { 
+                    src: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400', 
+                    className: 'w-full h-40 object-cover rounded-xl mb-3' 
+                  }),
+                  h('h3', { className: 'font-bold text-gray-900 mb-1' }, 'Healthy Bowl'),
+                  h('div', { className: 'flex items-center justify-between text-sm' },
+                    h('span', { className: 'text-gray-600' }, '320 cal'),
+                    h('div', { className: 'flex gap-1' },
+                      [1,2,3,4,5].map(i => h('i', { key: i, className: 'fas fa-star text-yellow-400 text-xs' }))
+                    )
+                  )
+                ),
+
+                h('div', { className: 'absolute top-20 right-0 w-64 glass rounded-2xl p-4 shadow-2xl animate-float', style: { animationDelay: '1s' } },
+                  h('img', { 
+                    src: 'https://images.unsplash.com/photo-1467003909585-2f8a72700288?w=400', 
+                    className: 'w-full h-40 object-cover rounded-xl mb-3' 
+                  }),
+                  h('h3', { className: 'font-bold text-gray-900 mb-1' }, 'Salmon Delight'),
+                  h('div', { className: 'flex items-center justify-between text-sm' },
+                    h('span', { className: 'text-gray-600' }, '450 cal'),
+                    h('div', { className: 'flex gap-1' },
+                      [1,2,3,4,5].map(i => h('i', { key: i, className: 'fas fa-star text-yellow-400 text-xs' }))
+                    )
+                  )
+                ),
+
+                h('div', { className: 'absolute bottom-0 left-1/4 w-64 glass rounded-2xl p-4 shadow-2xl animate-float', style: { animationDelay: '2s' } },
+                  h('img', { 
+                    src: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=400', 
+                    className: 'w-full h-40 object-cover rounded-xl mb-3' 
+                  }),
+                  h('h3', { className: 'font-bold text-gray-900 mb-1' }, 'Buddha Bowl'),
+                  h('div', { className: 'flex items-center justify-between text-sm' },
+                    h('span', { className: 'text-gray-600' }, '380 cal'),
+                    h('div', { className: 'flex gap-1' },
+                      [1,2,3,4,5].map(i => h('i', { key: i, className: 'fas fa-star text-yellow-400 text-xs' }))
+                    )
+                  )
+                )
+              )
+            )
+          ),
+
+          // Features Section
+          h('div', { className: 'pb-12 px-6' },
+            h('div', { className: 'max-w-6xl mx-auto' },
+              h('div', { className: 'grid grid-cols-2 md:grid-cols-4 gap-4' },
+                features.map((feature, i) =>
+                  h('div', {
+                    key: i,
+                    onClick: () => setActiveFeature(i),
+                    className: `glass rounded-xl p-6 text-center cursor-pointer transition-all hover:scale-105 animate-slide-up ${activeFeature === i ? 'ring-2 ring-white shadow-2xl' : ''}`,
+                    style: { animationDelay: `${i * 0.1}s` }
+                  },
+                    h('div', { className: `w-16 h-16 mx-auto mb-3 rounded-full flex items-center justify-center ${activeFeature === i ? 'bg-white animate-bounce-in' : 'bg-white/50'}` },
+                      h('i', { className: `fas ${feature.icon} text-2xl text-indigo-600` })
+                    ),
+                    h('h3', { className: 'font-bold text-white mb-1' }, feature.title),
+                    h('p', { className: 'text-sm text-white/70' }, feature.desc)
+                  )
+                )
+              )
+            )
+          )
+        ),
+
+        // Demo Video Modal - Website Preview
+        showDemo && h('div', { 
+          className: 'fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-sm p-4',
+          onClick: () => setShowDemo(false)
+        },
+          h('div', { 
+            className: 'glass rounded-2xl shadow-2xl max-w-6xl w-full max-h-[90vh] overflow-y-auto animate-slide-up',
+            onClick: (e) => e.stopPropagation()
+          },
+            h('div', { className: 'p-6' },
+              h('div', { className: 'flex items-center justify-between mb-4 sticky top-0 bg-white/90 backdrop-blur-sm z-10 pb-2' },
+                h('h2', { className: 'text-2xl font-bold gradient-text flex items-center gap-2' }, 
+                  h('i', { className: 'fas fa-desktop text-indigo-600' }),
+                  'Culina Pro Demo - Inside Look'
+                ),
+                h('button', {
+                  onClick: () => setShowDemo(false),
+                  className: 'w-10 h-10 rounded-full hover:bg-gray-100 flex items-center justify-center transition-colors'
+                }, h('i', { className: 'fas fa-times text-gray-500 text-xl' }))
+              ),
+              
+              // Preview Info Banner
+              h('div', { className: 'mb-6 p-4 bg-gradient-to-r from-indigo-100 via-purple-100 to-pink-100 rounded-xl border-2 border-indigo-200' },
+                h('div', { className: 'flex items-center gap-3 mb-3' },
+                  h('div', { className: 'w-12 h-12 bg-gradient-to-br from-indigo-600 to-purple-600 rounded-full flex items-center justify-center shadow-lg' },
+                    h('i', { className: 'fas fa-magic text-white text-xl' })
+                  ),
+                  h('div', null,
+                    h('h3', { className: 'font-bold text-gray-900 text-lg' }, 'Interactive Dashboard Preview'),
+                    h('p', { className: 'text-sm text-gray-600' }, 'Explore all the powerful features Culina Pro offers')
+                  )
+                ),
+                h('div', { className: 'grid grid-cols-5 gap-2' },
+                  [
+                    { icon: 'fa-calendar-alt', label: 'Meal Planning', color: 'indigo' },
+                    { icon: 'fa-book', label: '30+ Recipes', color: 'purple' },
+                    { icon: 'fa-warehouse', label: 'Smart Pantry', color: 'pink' },
+                    { icon: 'fa-chart-line', label: 'Insights', color: 'blue' },
+                    { icon: 'fa-music', label: 'Music Player', color: 'green' }
+                  ].map((item, i) =>
+                    h('div', { key: i, className: `text-center p-2 bg-white rounded-lg shadow-sm` },
+                      h('i', { className: `fas ${item.icon} text-${item.color}-600 text-xl mb-1` }),
+                      h('div', { className: 'text-xs font-medium text-gray-700' }, item.label)
+                    )
+                  )
+                )
+              ),
+
+              // Dashboard Mockup with Tabs
+              h('div', { className: 'bg-gradient-to-br from-gray-50 to-gray-100 rounded-xl p-4 shadow-inner mb-6' },
+                // Mock Header
+                h('div', { className: 'glass rounded-xl p-3 mb-4 shadow-md' },
+                  h('div', { className: 'flex items-center justify-between' },
+                    h('div', { className: 'flex items-center gap-3' },
+                      h('div', { className: 'w-10 h-10 gradient-bg-animated rounded-lg flex items-center justify-center' },
+                        h('i', { className: 'fas fa-utensils text-white animate-float' })
+                      ),
+                      h('div', null,
+                        h('div', { className: 'font-bold gradient-text text-lg' }, 'Culina Pro'),
+                        h('div', { className: 'text-xs text-gray-500' }, 'Smart Meal Planning')
+                      )
+                    ),
+                    h('div', { className: 'flex gap-2' },
+                      h('div', { className: 'w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center text-white font-bold' }, 'U'),
+                      h('div', { className: 'px-3 py-1 bg-red-500 text-white rounded-lg text-xs font-medium' }, 'Logout')
+                    )
+                  )
+                ),
+
+                // Mock Tabs
+                h('div', { className: 'flex gap-2 bg-white rounded-xl p-1 shadow-md mb-4' },
+                  [
+                    { id: 'calendar', label: 'Calendar', icon: 'fa-calendar-alt', active: true },
+                    { id: 'recipes', label: 'Recipes', icon: 'fa-book', active: false },
+                    { id: 'pantry', label: 'Pantry', icon: 'fa-warehouse', active: false },
+                    { id: 'insights', label: 'Insights', icon: 'fa-chart-line', active: false },
+                    { id: 'music', label: 'Music', icon: 'fa-music', active: false }
+                  ].map(tab =>
+                    h('div', { 
+                      key: tab.id, 
+                      className: `flex-1 px-2 py-2 rounded-lg text-center text-xs font-medium ${tab.active ? 'gradient-bg-animated text-white shadow-lg' : 'text-gray-600 bg-gray-50'}`
+                    },
+                      h('i', { className: `fas ${tab.icon} mr-1` }),
+                      h('span', { className: 'hidden sm:inline' }, tab.label)
+                    )
+                  )
+                ),
+
+                // Mock Content - Recipe Cards Grid
+                h('div', { className: 'grid grid-cols-3 gap-3' },
+                  [
+                    { title: 'Grilled Chicken', img: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=200', cal: '380 cal', time: '25 min' },
+                    { title: 'Salmon Bowl', img: 'https://images.unsplash.com/photo-1467003909585-2f8a72700288?w=200', cal: '520 cal', time: '30 min' },
+                    { title: 'Buddha Bowl', img: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=200', cal: '350 cal', time: '20 min' },
+                    { title: 'Pasta Primavera', img: 'https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?w=200', cal: '480 cal', time: '35 min' },
+                    { title: 'Tacos', img: 'https://images.unsplash.com/photo-1565299585323-38d6b0865b47?w=200', cal: '420 cal', time: '20 min' },
+                    { title: 'Stir Fry', img: 'https://images.unsplash.com/photo-1603133872878-684f208fb84b?w=200', cal: '390 cal', time: '25 min' }
+                  ].map((recipe, i) =>
+                    h('div', { key: i, className: 'glass rounded-xl overflow-hidden shadow-lg hover:shadow-xl transition-all hover:scale-105 cursor-pointer' },
+                      h('img', { src: recipe.img, className: 'w-full h-24 object-cover' }),
+                      h('div', { className: 'p-2' },
+                        h('div', { className: 'font-bold text-gray-900 text-xs mb-1' }, recipe.title),
+                        h('div', { className: 'flex justify-between text-xs text-gray-600' },
+                          h('span', null, recipe.cal),
+                          h('span', null, recipe.time)
+                        ),
+                        h('div', { className: 'flex gap-0.5 mt-1' },
+                          [1,2,3,4,5].map(s => h('i', { key: s, className: 'fas fa-star text-yellow-400 text-xs' }))
+                        )
+                      )
+                    )
+                  )
+                )
+              ),
+
+              // Features Highlight
+              h('div', { className: 'grid grid-cols-2 md:grid-cols-4 gap-3 mb-6' },
+                [
+                  { icon: 'fa-magic', title: 'Drag & Drop', desc: 'Easy meal planning' },
+                  { icon: 'fa-shopping-cart', title: 'Auto Grocery', desc: 'Smart shopping lists' },
+                  { icon: 'fa-chart-pie', title: 'Nutrition', desc: 'Track your health' },
+                  { icon: 'fa-music', title: 'Cooking Music', desc: 'Curated playlists' }
+                ].map((feature, i) =>
+                  h('div', { key: i, className: 'glass rounded-xl p-4 text-center hover:shadow-xl transition-all' },
+                    h('div', { className: 'w-12 h-12 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-full flex items-center justify-center mx-auto mb-2' },
+                      h('i', { className: `fas ${feature.icon} text-white text-lg` })
+                    ),
+                    h('div', { className: 'font-bold text-gray-900 text-sm mb-1' }, feature.title),
+                    h('div', { className: 'text-xs text-gray-600' }, feature.desc)
+                  )
+                )
+              ),
+
+              // CTA Button
+              h('button', {
+                onClick: () => { setShowDemo(false); onGetStarted(); },
+                className: 'w-full py-4 bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 text-white rounded-xl font-bold text-lg hover:shadow-2xl transition-all hover:scale-105 flex items-center justify-center gap-3'
+              }, 
+                h('i', { className: 'fas fa-rocket text-2xl animate-bounce' }),
+                'Start Planning Your Meals Now!',
+                h('i', { className: 'fas fa-arrow-right' })
+              )
+            )
+          )
+        )
+      );
+    }
+
+    // ============ TUTORIAL/ONBOARDING COMPONENT ============
+    function TutorialOverlay({ step, onNext, onSkip }) {
+      const tutorialSteps = [
+        {
+          title: '👋 Welcome to Culina Pro!',
+          description: 'Let me show you around in just 30 seconds. This smart meal planner will revolutionize how you cook!',
+          position: 'center',
+          highlight: null
+        },
+        {
+          title: '📅 Drag & Drop Magic',
+          description: 'Simply drag any recipe card and drop it into your weekly calendar. It\'s that easy to plan your entire week!',
+          position: 'bottom',
+          highlight: '.recipe-card'
+        },
+        {
+          title: '⭐ Rate & Save Favorites',
+          description: 'Rate recipes with stars and click the heart icon to save your favorites. Build your personal collection!',
+          position: 'top',
+          highlight: '.star-rating'
+        },
+        {
+          title: '🎯 Quick Templates',
+          description: 'In a hurry? Use our Quick Plans to fill your entire week with healthy, quick, or high-protein meals instantly!',
+          position: 'left',
+          highlight: '.quick-plans-btn'
+        },
+        {
+          title: '🛒 Smart Grocery Lists',
+          description: 'Your grocery list auto-generates from your meal plan. Copy it with one click and shop smarter!',
+          position: 'right',
+          highlight: '.grocery-list'
+        },
+        {
+          title: '🎉 You\'re All Set!',
+          description: 'Start by exploring recipes or using a Quick Plan template. Happy cooking!',
+          position: 'center',
+          highlight: null
+        }
+      ];
+
+      const currentStep = tutorialSteps[step] || tutorialSteps[0];
+
+      return h('div', { className: 'tutorial-overlay' },
+        currentStep.highlight && h('div', { 
+          className: 'tutorial-spotlight',
+          style: { position: 'absolute' }
+        }),
+        
+        h('div', { 
+          className: `tutorial-tooltip ${currentStep.position === 'center' ? 'top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2' : ''}`,
+          style: currentStep.position === 'center' ? {} : { top: '50%', left: '50%', transform: 'translate(-50%, -50%)' }
+        },
+          h('div', { className: 'glass rounded-2xl p-6 shadow-2xl border-2 border-white/30' },
+            h('div', { className: 'flex items-start gap-4 mb-4' },
+              h('div', { className: 'w-12 h-12 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-full flex items-center justify-center shadow-lg pulse-ring' },
+                h('span', { className: 'text-2xl' }, currentStep.title.split(' ')[0])
+              ),
+              h('div', { className: 'flex-1' },
+                h('h3', { className: 'text-xl font-bold text-gray-900 mb-2' }, currentStep.title),
+                h('p', { className: 'text-gray-700 leading-relaxed' }, currentStep.description)
+              )
+            ),
+            
+            h('div', { className: 'flex items-center justify-between mt-6' },
+              h('div', { className: 'flex gap-1' },
+                tutorialSteps.map((_, i) =>
+                  h('div', { 
+                    key: i, 
+                    className: `w-2 h-2 rounded-full transition-all ${i === step ? 'bg-indigo-600 w-6' : 'bg-gray-300'}` 
+                  })
+                )
+              ),
+              h('div', { className: 'flex gap-2' },
+                h('button', {
+                  onClick: onSkip,
+                  className: 'px-4 py-2 text-gray-600 hover:text-gray-900 font-medium'
+                }, 'Skip Tour'),
+                h('button', {
+                  onClick: onNext,
+                  className: 'px-6 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg font-semibold hover:shadow-lg transition-all'
+                }, step === tutorialSteps.length - 1 ? '🎯 Start Cooking!' : 'Next →')
+              )
+            )
+          )
+        )
+      );
+    }
+
+    // ============ TIMER COMPONENT ============
+    function CookingTimer() {
+      const [time, setTime] = useState(0);
+      const [isRunning, setIsRunning] = useState(false);
+      const [recipeName, setRecipeName] = useState('');
+
+      useEffect(() => {
+        let interval;
+        if (isRunning && time > 0) {
+          interval = setInterval(() => {
+            setTime(t => {
+              if (t <= 1) {
+                setIsRunning(false);
+                alert(`⏰ Time's up! ${recipeName || 'Your dish'} is ready!`);
+                return 0;
+              }
+              return t - 1;
+            });
+          }, 1000);
+        }
+        return () => clearInterval(interval);
+      }, [isRunning, time, recipeName]);
+
+      const formatTime = (seconds) => {
+        const mins = Math.floor(seconds / 60);
+        const secs = seconds % 60;
+        return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+      };
+
+      return h('div', { className: 'glass rounded-xl shadow-lg p-6' },
+        h('h3', { className: 'text-lg font-bold text-gray-900 mb-4 flex items-center gap-2' },
+          h('i', { className: 'fas fa-clock text-indigo-600' }),
+          'Cooking Timer'
+        ),
+        h('div', { className: 'text-center' },
+          h('div', { className: 'relative w-40 h-40 mx-auto mb-4' },
+            h('svg', { className: 'w-full h-full', viewBox: '0 0 100 100' },
+              h('circle', { cx: '50', cy: '50', r: '45', fill: 'none', stroke: '#e0e0e0', strokeWidth: '8' }),
+              h('circle', { 
+                cx: '50', cy: '50', r: '45', fill: 'none', 
+                stroke: 'url(#gradient)', strokeWidth: '8',
+                strokeDasharray: '283', 
+                strokeDashoffset: time > 0 ? 283 - (283 * time / (25 * 60)) : 283,
+                className: 'timer-circle transition-all duration-1000'
+              }),
+              h('defs', null,
+                h('linearGradient', { id: 'gradient', x1: '0%', y1: '0%', x2: '100%', y2: '100%' },
+                  h('stop', { offset: '0%', style: { stopColor: '#667eea' } }),
+                  h('stop', { offset: '100%', style: { stopColor: '#764ba2' } })
+                )
+              )
+            ),
+            h('div', { className: 'absolute inset-0 flex items-center justify-center' },
+              h('div', { className: 'text-3xl font-bold gradient-text' }, formatTime(time))
+            )
+          ),
+          h('input', {
+            type: 'text',
+            value: recipeName,
+            onChange: (e) => setRecipeName(e.target.value),
+            placeholder: 'What are you cooking?',
+            className: 'w-full px-4 py-2 border border-gray-300 rounded-lg mb-3 text-sm'
+          }),
+          h('div', { className: 'flex gap-2 mb-3' },
+            [5, 10, 15, 25].map(mins =>
+              h('button', {
+                key: mins,
+                onClick: () => { setTime(mins * 60); setIsRunning(false); },
+                className: 'flex-1 px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm font-medium'
+              }, `${mins}m`)
+            )
+          ),
+          h('div', { className: 'flex gap-2' },
+            h('button', {
+              onClick: () => setIsRunning(!isRunning),
+              disabled: time === 0,
+              className: 'flex-1 px-4 py-2 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-lg font-semibold hover:shadow-lg transition-all disabled:opacity-50'
+            }, isRunning ? '⏸ Pause' : '▶ Start'),
+            h('button', {
+              onClick: () => { setTime(0); setIsRunning(false); setRecipeName(''); },
+              className: 'px-4 py-2 bg-red-500 text-white rounded-lg font-semibold hover:bg-red-600'
+            }, '🔄')
+          )
+        )
+      );
+    }
+
+    // ============ ACHIEVEMENTS COMPONENT ============
+    function AchievementsPanel({ stats }) {
+      const achievements = [
+        { id: 'first_plan', title: 'Meal Planner', icon: '📅', desc: 'Created your first meal plan', unlocked: stats.mealsPlanned > 0 },
+        { id: 'week_warrior', title: 'Week Warrior', icon: '🗓️', desc: 'Planned an entire week', unlocked: stats.mealsPlanned >= 21 },
+        { id: 'foodie', title: 'Foodie Explorer', icon: '🍽️', desc: 'Tried 10 different recipes', unlocked: stats.recipesCooked >= 10 },
+        { id: 'health_guru', title: 'Health Guru', icon: '🥗', desc: 'Ate 5 healthy meals', unlocked: stats.healthyMeals >= 5 },
+        { id: 'quick_chef', title: 'Speed Chef', icon: '⚡', desc: 'Made 5 quick meals', unlocked: stats.quickMeals >= 5 },
+        { id: 'star_rater', title: 'Critic', icon: '⭐', desc: 'Rated 10 recipes', unlocked: stats.recipesRated >= 10 },
+        { id: 'grocery_master', title: 'Organized Shopper', icon: '🛒', desc: 'Generated 5 grocery lists', unlocked: stats.groceryLists >= 5 },
+        { id: 'collector', title: 'Recipe Collector', icon: '❤️', desc: 'Saved 10 favorites', unlocked: stats.favorites >= 10 }
+      ];
+
+      const unlockedCount = achievements.filter(a => a.unlocked).length;
+      const progress = (unlockedCount / achievements.length) * 100;
+
+      return h('div', { className: 'glass rounded-xl shadow-lg p-6' },
+        h('div', { className: 'flex items-center justify-between mb-4' },
+          h('h3', { className: 'text-lg font-bold text-gray-900 flex items-center gap-2' },
+            h('i', { className: 'fas fa-trophy text-yellow-500' }),
+            'Achievements'
+          ),
+          h('span', { className: 'text-sm font-semibold text-gray-600' }, `${unlockedCount}/${achievements.length}`)
+        ),
+        h('div', { className: 'w-full bg-gray-200 rounded-full h-2 mb-4' },
+          h('div', { 
+            className: 'bg-gradient-to-r from-yellow-400 to-orange-500 h-2 rounded-full transition-all duration-500',
+            style: { width: `${progress}%` }
+          })
+        ),
+        h('div', { className: 'grid grid-cols-2 sm:grid-cols-4 gap-3' },
+          achievements.map(ach =>
+            h('div', {
+              key: ach.id,
+              className: `p-3 rounded-xl text-center transition-all ${ach.unlocked ? 'bg-gradient-to-br from-yellow-50 to-orange-50 border-2 border-yellow-400 achievement-badge' : 'bg-gray-100 opacity-50 grayscale'}`
+            },
+              h('div', { className: 'text-3xl mb-1' }, ach.icon),
+              h('div', { className: 'text-xs font-bold text-gray-900' }, ach.title),
+              h('div', { className: 'text-xs text-gray-600 mt-1' }, ach.desc)
+            )
+          )
+        )
+      );
+    }
+
+    // ============ RECIPE COLLECTIONS COMPONENT ============
+    function RecipeCollections({ recipes, onAddToCollection }) {
+      const [collections, setCollections] = useState([
+        { id: '1', name: 'Weekend Brunch', icon: '🥞', recipes: [] },
+        { id: '2', name: 'Dinner Party', icon: '🎉', recipes: [] },
+        { id: '3', name: 'Meal Prep', icon: '📦', recipes: [] }
+      ]);
+      const [showNewCollection, setShowNewCollection] = useState(false);
+      const [newCollectionName, setNewCollectionName] = useState('');
+      const [selectedIcon, setSelectedIcon] = useState('📚');
+
+      const icons = ['📚', '🍳', '🥗', '🍕', '🍜', '🌮', '🍰', '🍱', '🥘', '🍛', '🎂', '🥙'];
+
+      const createCollection = () => {
+        if (!newCollectionName.trim()) return;
+        setCollections(prev => [...prev, {
+          id: Date.now().toString(),
+          name: newCollectionName,
+          icon: selectedIcon,
+          recipes: []
+        }]);
+        setNewCollectionName('');
+        setShowNewCollection(false);
+      };
+
+      return h('div', { className: 'glass rounded-xl shadow-lg p-6' },
+        h('div', { className: 'flex items-center justify-between mb-4' },
+          h('h3', { className: 'text-lg font-bold text-gray-900 flex items-center gap-2' },
+            h('i', { className: 'fas fa-book text-indigo-600' }),
+            'Recipe Collections'
+          ),
+          h('button', {
+            onClick: () => setShowNewCollection(!showNewCollection),
+            className: 'px-3 py-1 bg-indigo-600 text-white text-sm rounded-lg hover:bg-indigo-700 flex items-center gap-1'
+          },
+            h('i', { className: 'fas fa-plus' }),
+            'New'
+          )
+        ),
+
+        showNewCollection && h('div', { className: 'bg-gradient-to-r from-indigo-50 to-purple-50 rounded-xl p-4 mb-4' },
+          h('div', { className: 'flex gap-2 mb-3' },
+            icons.map(icon =>
+              h('button', {
+                key: icon,
+                onClick: () => setSelectedIcon(icon),
+                className: `w-10 h-10 rounded-lg flex items-center justify-center text-xl ${selectedIcon === icon ? 'bg-indigo-600 ring-2 ring-indigo-300' : 'bg-white hover:bg-gray-100'}`
+              }, icon)
+            )
+          ),
+          h('div', { className: 'flex gap-2' },
+            h('input', {
+              type: 'text',
+              value: newCollectionName,
+              onChange: (e) => setNewCollectionName(e.target.value),
+              placeholder: 'Collection name...',
+              className: 'flex-1 px-4 py-2 border border-gray-300 rounded-lg'
+            }),
+            h('button', {
+              onClick: createCollection,
+              className: 'px-4 py-2 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700'
+            }, 'Create')
+          )
+        ),
+
+        h('div', { className: 'grid grid-cols-1 sm:grid-cols-3 gap-3' },
+          collections.map(collection =>
+            h('div', {
+              key: collection.id,
+              className: 'p-4 bg-white rounded-xl shadow-sm hover:shadow-md transition-all cursor-pointer border-2 border-transparent hover:border-indigo-300'
+            },
+              h('div', { className: 'flex items-center gap-3 mb-2' },
+                h('div', { className: 'text-3xl' }, collection.icon),
+                h('div', { className: 'flex-1' },
+                  h('div', { className: 'font-bold text-gray-900' }, collection.name),
+                  h('div', { className: 'text-xs text-gray-500' }, `${collection.recipes.length} recipes`)
+                )
+              )
+            )
+          )
+        )
+      );
+    }
+
+    // ============ AI RECOMMENDATIONS COMPONENT ============
+    function AIRecommendations({ recipes, mealPlan, preferences }) {
+      const getRecommendations = () => {
+        // Simple recommendation logic based on what's been added
+        const plannedRecipeIds = Object.values(mealPlan).filter(Boolean).map(r => r.id);
+        const unplanned = recipes.filter(r => !plannedRecipeIds.includes(r.id));
+        
+        // Recommend based on favorites and ratings
+        const favorites = unplanned.filter(r => r.favorite);
+        const highRated = unplanned.filter(r => (r.rating || 0) >= 4).slice(0, 3);
+        
+        return [...favorites.slice(0, 2), ...highRated].slice(0, 4);
+      };
+
+      const recommendations = getRecommendations();
+
+      return h('div', { className: 'glass rounded-xl shadow-lg p-6' },
+        h('h3', { className: 'text-lg font-bold text-gray-900 mb-4 flex items-center gap-2' },
+          h('i', { className: 'fas fa-brain text-purple-600' }),
+          'AI Recommendations',
+          h('span', { className: 'text-xs font-normal text-gray-500 ml-2' }, 'Powered by your preferences')
+        ),
+        recommendations.length === 0 ? 
+          h('p', { className: 'text-gray-500 text-center py-4' }, 'Rate some recipes to get personalized recommendations!') :
+          h('div', { className: 'grid grid-cols-2 sm:grid-cols-4 gap-3' },
+            recommendations.map(recipe =>
+              h('div', {
+                key: recipe.id,
+                className: 'group relative overflow-hidden rounded-xl cursor-pointer hover:scale-105 transition-transform'
+              },
+                h('img', { src: recipe.imageUrl, className: 'w-full h-32 object-cover', alt: recipe.title }),
+                h('div', { className: 'absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent flex items-end p-2' },
+                  h('div', null,
+                    h('div', { className: 'text-white text-sm font-bold' }, recipe.title),
+                    h('div', { className: 'text-yellow-400 text-xs' }, '★'.repeat(recipe.rating || 0))
+                  )
+                )
+              )
+            )
+          )
+      );
+    }
+
+    // ============ PROFILE PAGE COMPONENT ============
+    function ProfilePage({ user, stats, preferences, onUpdateProfile, onBack }) {
+      const [isEditing, setIsEditing] = useState(false);
+      const [profile, setProfile] = useState({
+        name: user.name,
+        email: user.email,
+        bio: 'Passionate home cook and meal planning enthusiast',
+        dietaryPreferences: ['Balanced'],
+        skillLevel: 'Intermediate',
+        favoritesCuisine: ['Italian', 'Asian'],
+        weeklyGoal: 'Eat healthier'
+      });
+
+      const dietOptions = ['Vegetarian', 'Vegan', 'Keto', 'Paleo', 'Gluten-Free', 'Balanced', 'High-Protein'];
+      const cuisines = ['Italian', 'Asian', 'Mexican', 'Indian', 'Mediterranean', 'American', 'Thai'];
+
+      return h('div', { className: 'min-h-screen gradient-bg-animated pb-8' },
+        // Header
+        h('div', { className: 'glass border-b border-white/20 shadow-lg mb-6' },
+          h('div', { className: 'max-w-4xl mx-auto px-6 py-4' },
+            h('div', { className: 'flex items-center gap-4' },
+              h('button', {
+                onClick: onBack,
+                className: 'w-10 h-10 glass rounded-lg flex items-center justify-center hover:shadow-lg transition-all'
+              },
+                h('i', { className: 'fas fa-arrow-left text-indigo-600' })
+              ),
+              h('div', null,
+                h('h1', { className: 'text-2xl font-bold gradient-text' }, 'My Profile'),
+                h('p', { className: 'text-xs text-gray-600' }, 'Manage your account and preferences')
+              )
+            )
+          )
+        ),
+
+        // Content
+        h('div', { className: 'max-w-4xl mx-auto px-6 space-y-6' },
+          // Profile Header Card
+          h('div', { className: 'glass rounded-2xl shadow-2xl p-8 animate-slide-up' },
+            h('div', { className: 'flex items-start gap-6 mb-6' },
+              h('div', { className: 'relative' },
+                h('div', { className: 'w-24 h-24 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-full flex items-center justify-center text-white text-4xl font-bold shadow-lg animate-float' }, 
+                  user.name.charAt(0).toUpperCase()
+                ),
+                h('div', { className: 'absolute -bottom-2 -right-2 w-8 h-8 bg-green-500 border-4 border-white rounded-full' })
+              ),
+              h('div', { className: 'flex-1' },
+                isEditing ? 
+                  h('input', {
+                    type: 'text',
+                    value: profile.name,
+                    onChange: (e) => setProfile(prev => ({ ...prev, name: e.target.value })),
+                    className: 'text-3xl font-bold text-gray-900 mb-2 w-full border-b-2 border-indigo-300 focus:outline-none focus:border-indigo-600'
+                  }) :
+                  h('h2', { className: 'text-3xl font-bold text-gray-900 mb-2' }, profile.name),
+                h('p', { className: 'text-gray-600 mb-3' }, profile.email),
+                isEditing ?
+                  h('textarea', {
+                    value: profile.bio,
+                    onChange: (e) => setProfile(prev => ({ ...prev, bio: e.target.value })),
+                    className: 'w-full text-gray-700 border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-indigo-500',
+                    rows: 2
+                  }) :
+                  h('p', { className: 'text-gray-700 italic' }, profile.bio)
+              ),
+              h('button', {
+                onClick: () => {
+                  if (isEditing) {
+                    onUpdateProfile(profile);
+                  }
+                  setIsEditing(!isEditing);
+                },
+                className: 'px-6 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg font-semibold hover:shadow-lg transition-all'
+              }, isEditing ? '💾 Save' : '✏️ Edit Profile')
+            ),
+
+            // Stats Overview
+            h('div', { className: 'grid grid-cols-4 gap-4 pt-6 border-t border-gray-200' },
+              [
+                { label: 'Meals Planned', value: stats.mealsPlanned, icon: '📅', color: 'blue' },
+                { label: 'Recipes Tried', value: stats.recipesCooked, icon: '🍳', color: 'green' },
+                { label: 'Favorites', value: stats.favorites, icon: '❤️', color: 'red' },
+                { label: 'Recipes Rated', value: stats.recipesRated, icon: '⭐', color: 'yellow' }
+              ].map((stat, i) =>
+                h('div', { key: i, className: 'text-center p-4 bg-gradient-to-br from-gray-50 to-gray-100 rounded-xl hover:shadow-md transition-shadow' },
+                  h('div', { className: 'text-3xl mb-2' }, stat.icon),
+                  h('div', { className: 'text-2xl font-bold text-gray-900' }, stat.value),
+                  h('div', { className: 'text-xs text-gray-600' }, stat.label)
+                )
+              )
+            )
+          ),
+
+          // Preferences Card
+          h('div', { className: 'glass rounded-2xl shadow-lg p-6 animate-slide-up' },
+            h('h3', { className: 'text-xl font-bold text-gray-900 mb-4 flex items-center gap-2' },
+              h('i', { className: 'fas fa-cog text-indigo-600' }),
+              'Cooking Preferences'
+            ),
+            
+            h('div', { className: 'space-y-6' },
+              // Skill Level
+              h('div', null,
+                h('label', { className: 'block text-sm font-semibold text-gray-700 mb-2' }, 'Cooking Skill Level'),
+                h('div', { className: 'flex gap-2' },
+                  ['Beginner', 'Intermediate', 'Advanced', 'Expert'].map(level =>
+                    h('button', {
+                      key: level,
+                      onClick: () => isEditing && setProfile(prev => ({ ...prev, skillLevel: level })),
+                      disabled: !isEditing,
+                      className: `flex-1 px-4 py-2 rounded-lg font-medium transition-all ${profile.skillLevel === level ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'} ${!isEditing ? 'opacity-75 cursor-not-allowed' : ''}`
+                    }, level)
+                  )
+                )
+              ),
+
+              // Dietary Preferences
+              h('div', null,
+                h('label', { className: 'block text-sm font-semibold text-gray-700 mb-2' }, 'Dietary Preferences'),
+                h('div', { className: 'flex flex-wrap gap-2' },
+                  dietOptions.map(diet =>
+                    h('button', {
+                      key: diet,
+                      onClick: () => {
+                        if (!isEditing) return;
+                        setProfile(prev => ({
+                          ...prev,
+                          dietaryPreferences: prev.dietaryPreferences.includes(diet)
+                            ? prev.dietaryPreferences.filter(d => d !== diet)
+                            : [...prev.dietaryPreferences, diet]
+                        }));
+                      },
+                      disabled: !isEditing,
+                      className: `px-4 py-2 rounded-full text-sm font-medium transition-all ${profile.dietaryPreferences.includes(diet) ? 'bg-green-500 text-white shadow-md' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'} ${!isEditing ? 'opacity-75 cursor-not-allowed' : ''}`
+                    }, diet)
+                  )
+                )
+              ),
+
+              // Favorite Cuisines
+              h('div', null,
+                h('label', { className: 'block text-sm font-semibold text-gray-700 mb-2' }, 'Favorite Cuisines'),
+                h('div', { className: 'flex flex-wrap gap-2' },
+                  cuisines.map(cuisine =>
+                    h('button', {
+                      key: cuisine,
+                      onClick: () => {
+                        if (!isEditing) return;
+                        setProfile(prev => ({
+                          ...prev,
+                          favoritesCuisine: prev.favoritesCuisine.includes(cuisine)
+                            ? prev.favoritesCuisine.filter(c => c !== cuisine)
+                            : [...prev.favoritesCuisine, cuisine]
+                        }));
+                      },
+                      disabled: !isEditing,
+                      className: `px-4 py-2 rounded-full text-sm font-medium transition-all ${profile.favoritesCuisine.includes(cuisine) ? 'bg-purple-500 text-white shadow-md' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'} ${!isEditing ? 'opacity-75 cursor-not-allowed' : ''}`
+                    }, cuisine)
+                  )
+                )
+              ),
+
+              // Weekly Goal
+              h('div', null,
+                h('label', { className: 'block text-sm font-semibold text-gray-700 mb-2' }, 'Weekly Cooking Goal'),
+                isEditing ?
+                  h('input', {
+                    type: 'text',
+                    value: profile.weeklyGoal,
+                    onChange: (e) => setProfile(prev => ({ ...prev, weeklyGoal: e.target.value })),
+                    className: 'w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500',
+                    placeholder: 'e.g., Eat healthier, Save money, Learn new recipes'
+                  }) :
+                  h('p', { className: 'px-4 py-2 bg-gradient-to-r from-indigo-50 to-purple-50 rounded-lg text-gray-900 font-medium' }, profile.weeklyGoal)
+              )
+            )
+          ),
+
+          // Account Settings
+          h('div', { className: 'glass rounded-2xl shadow-lg p-6 animate-slide-up' },
+            h('h3', { className: 'text-xl font-bold text-gray-900 mb-4 flex items-center gap-2' },
+              h('i', { className: 'fas fa-shield-alt text-indigo-600' }),
+              'Account Settings'
+            ),
+            h('div', { className: 'space-y-3' },
+              h('button', { className: 'w-full px-4 py-3 bg-white border-2 border-gray-200 rounded-lg hover:border-indigo-300 transition-all text-left flex items-center justify-between' },
+                h('div', null,
+                  h('div', { className: 'font-semibold text-gray-900' }, 'Change Password'),
+                  h('div', { className: 'text-sm text-gray-500' }, 'Update your account security')
+                ),
+                h('i', { className: 'fas fa-chevron-right text-gray-400' })
+              ),
+              h('button', { className: 'w-full px-4 py-3 bg-white border-2 border-gray-200 rounded-lg hover:border-indigo-300 transition-all text-left flex items-center justify-between' },
+                h('div', null,
+                  h('div', { className: 'font-semibold text-gray-900' }, 'Notification Settings'),
+                  h('div', { className: 'text-sm text-gray-500' }, 'Manage email and app notifications')
+                ),
+                h('i', { className: 'fas fa-chevron-right text-gray-400' })
+              ),
+              h('button', { className: 'w-full px-4 py-3 bg-white border-2 border-gray-200 rounded-lg hover:border-indigo-300 transition-all text-left flex items-center justify-between' },
+                h('div', null,
+                  h('div', { className: 'font-semibold text-gray-900' }, 'Privacy & Data'),
+                  h('div', { className: 'text-sm text-gray-500' }, 'Control your data and privacy')
+                ),
+                h('i', { className: 'fas fa-chevron-right text-gray-400' })
+              )
+            )
+          )
+        )
+      );
+    }
+
+    // ============ LOGIN PAGE COMPONENT ============
+    function LoginPage({ onLogin }) {
+      const [email, setEmail] = useState('');
+      const [password, setPassword] = useState('');
+      const [isSignup, setIsSignup] = useState(false);
+      const [name, setName] = useState('');
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        if (email) {
+          onLogin({ 
+            name: name || email.split('@')[0], 
+            email: email 
+          });
+        }
+      };
+
+      return h('div', { className: 'min-h-screen gradient-bg-animated flex items-center justify-center p-4' },
+        h('div', { className: 'glass rounded-2xl shadow-2xl p-8 max-w-md w-full animate-slide-up' },
+          h('div', { className: 'text-center mb-8' },
+            h('div', { className: 'w-20 h-20 mx-auto gradient-bg-animated rounded-2xl flex items-center justify-center mb-4 animate-float shadow-2xl' },
+              h('i', { className: 'fas fa-utensils text-white text-3xl' })
+            ),
+            h('h1', { className: 'text-3xl font-bold text-gray-900 mb-2' }, 'Welcome to Culina Pro'),
+            h('p', { className: 'text-gray-600' }, 'Your AI-Powered Meal Planning Platform')
+          ),
+          
+          h('form', { onSubmit: handleSubmit, className: 'space-y-4' },
+            isSignup && h('div', null,
+              h('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Full Name'),
+              h('input', {
+                type: 'text',
+                value: name,
+                onChange: (e) => setName(e.target.value),
+                placeholder: 'John Doe',
+                required: isSignup,
+                className: 'w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent'
+              })
+            ),
+            
+            h('div', null,
+              h('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Email Address'),
+              h('input', {
+                type: 'email',
+                value: email,
+                onChange: (e) => setEmail(e.target.value),
+                placeholder: 'your@email.com',
+                required: true,
+                className: 'w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent'
+              })
+            ),
+            
+            h('div', null,
+              h('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Password'),
+              h('input', {
+                type: 'password',
+                value: password,
+                onChange: (e) => setPassword(e.target.value),
+                placeholder: '••••••••',
+                required: true,
+                className: 'w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent'
+              })
+            ),
+            
+            h('button', {
+              type: 'submit',
+              className: 'w-full py-3 gradient-bg-animated text-white rounded-lg font-semibold hover:opacity-90 transition-opacity shadow-lg'
+            }, isSignup ? '🚀 Create Account' : '✨ Sign In'),
+            
+            h('div', { className: 'text-center' },
+              h('button', {
+                type: 'button',
+                onClick: () => setIsSignup(!isSignup),
+                className: 'text-indigo-600 hover:underline text-sm font-medium'
+              }, isSignup ? 'Already have an account? Sign in' : "Don't have an account? Sign up")
+            ),
+            
+            h('div', { className: 'relative my-4' },
+              h('div', { className: 'absolute inset-0 flex items-center' },
+                h('div', { className: 'w-full border-t border-gray-300' })
+              ),
+              h('div', { className: 'relative flex justify-center text-sm' },
+                h('span', { className: 'px-2 bg-white text-gray-500 font-medium' }, 'OR')
+              )
+            ),
+            
+            h('button', {
+              type: 'button',
+              onClick: () => onLogin({ name: 'Demo User', email: 'demo@culina.app' }),
+              className: 'w-full py-3 bg-gradient-to-r from-green-400 to-blue-500 text-white rounded-lg font-semibold hover:opacity-90 transition-opacity shadow-lg flex items-center justify-center gap-2'
+            }, 
+              h('i', { className: 'fas fa-rocket' }),
+              'Try Demo (No signup needed)'
+            )
+          ),
+          
+          h('div', { className: 'mt-6 text-center text-xs text-gray-500' },
+            '🔒 Your data is secure. By continuing, you agree to our Terms & Privacy Policy'
+          )
+        )
+      );
+    }
+
+    // ============ MODAL COMPONENT ============
+    function Modal({ isOpen, onClose, title, children }) {
+      if (!isOpen) return null;
+
+      return h('div', { 
+        className: 'fixed inset-0 z-50 flex items-center justify-center modal-backdrop',
+        onClick: onClose
+      },
+        h('div', { 
+          className: 'bg-white rounded-2xl shadow-2xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto animate-slide-up',
+          onClick: (e) => e.stopPropagation()
+        },
+          h('div', { className: 'sticky top-0 bg-white border-b border-gray-200 p-4 flex items-center justify-between' },
+            h('h2', { className: 'text-xl font-bold text-gray-900' }, title),
+            h('button', {
+              onClick: onClose,
+              className: 'w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center'
+            }, h('i', { className: 'fas fa-times text-gray-500' }))
+          ),
+          h('div', { className: 'p-6' }, children)
+        )
+      );
+    }
+
+    // ============ STAR RATING COMPONENT ============
+    function StarRating({ rating, onRate, readonly = false }) {
+      const [hover, setHover] = useState(0);
+
+      return h('div', { className: 'star-rating' },
+        [1, 2, 3, 4, 5].map(star =>
+          h('i', {
+            key: star,
+            className: `fas fa-star star ${star <= (hover || rating) ? 'text-yellow-400' : 'text-gray-300'}`,
+            onMouseEnter: () => !readonly && setHover(star),
+            onMouseLeave: () => !readonly && setHover(0),
+            onClick: () => !readonly && onRate(star)
+          })
+        )
+      );
+    }
+
+    // ============ RECIPE CARD COMPONENT ============
+    function RecipeCard({ recipe, onSelect, onRate, onFavorite }) {
+      const [showDetails, setShowDetails] = useState(false);
+
+      return h('div', { 
+        className: 'recipe-card bg-white rounded-xl shadow-md overflow-hidden cursor-move relative',
+        draggable: 'true',
+        onDragStart: (e) => {
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', recipe.id);
+          e.dataTransfer.setData('recipeId', recipe.id);
+          e.currentTarget.classList.add('dragging');
+          e.currentTarget.style.opacity = '0.5';
+        },
+        onDragEnd: (e) => {
+          e.currentTarget.classList.remove('dragging');
+          e.currentTarget.style.opacity = '1';
+        }
+      },
+        // Favorite button
+        h('button', {
+          onClick: (e) => { e.stopPropagation(); onFavorite(recipe.id); },
+          className: `absolute top-2 right-2 z-10 w-8 h-8 rounded-full ${recipe.favorite ? 'bg-red-500' : 'bg-white/80'} backdrop-blur flex items-center justify-center shadow-lg hover:scale-110 transition-transform`
+        }, h('i', { className: `fas fa-heart ${recipe.favorite ? 'text-white' : 'text-gray-400'}` })),
+
+        // Image with sparkle effects
+        h('div', { 
+          className: 'relative h-40 overflow-hidden cursor-pointer group',
+          onClick: () => setShowDetails(!showDetails)
+        },
+          h('img', { 
+            src: recipe.imageUrl, 
+            className: 'w-full h-full object-cover transition-transform duration-500 group-hover:scale-110',
+            alt: recipe.title 
+          }),
+          h('div', { className: 'absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity' }),
+          recipe.tags && h('div', { className: 'absolute bottom-2 left-2 flex gap-1 flex-wrap' },
+            recipe.tags.slice(0, 2).map(tag =>
+              h('span', { 
+                key: tag, 
+                className: 'category-badge px-2 py-1 text-xs font-medium bg-white/90 backdrop-blur rounded-full shadow-sm'
+              }, tag)
+            )
+          ),
+          h('div', { className: 'absolute top-2 left-2 flex gap-1' },
+            recipe.calories < 400 && h('span', { className: 'px-2 py-1 text-xs font-bold bg-green-500 text-white rounded-full shadow-lg' }, '🌱 Low Cal'),
+            recipe.protein > 30 && h('span', { className: 'px-2 py-1 text-xs font-bold bg-purple-500 text-white rounded-full shadow-lg' }, '💪 High Protein')
+          )
+        ),
+
+        // Content
+        h('div', { className: 'p-4' },
+          h('h3', { className: 'font-bold text-gray-900 mb-1' }, recipe.title),
+          h('div', { className: 'flex items-center gap-3 mb-2 text-xs text-gray-600' },
+            h('span', null, h('i', { className: 'far fa-clock mr-1' }), recipe.cookTime),
+            h('span', null, h('i', { className: 'fas fa-fire mr-1' }), `${recipe.calories} cal`),
+            h('span', { className: `px-2 py-0.5 rounded-full ${recipe.difficulty === 'Easy' ? 'bg-green-100 text-green-700' : recipe.difficulty === 'Medium' ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-700'}` }, 
+              recipe.difficulty
+            )
+          ),
+          h('div', { className: 'flex items-center justify-between' },
+            h(StarRating, { rating: recipe.rating || 0, onRate: (rating) => onRate(recipe.id, rating) }),
+            h('div', { className: 'flex items-center gap-2' },
+              h('span', { className: 'text-xs text-gray-500 flex items-center gap-1' },
+                h('i', { className: 'fas fa-grip-vertical text-indigo-500' }),
+                'Drag'
+              ),
+              h('button', {
+                onClick: () => setShowDetails(!showDetails),
+                className: 'text-indigo-600 hover:text-indigo-700 text-sm font-medium'
+              }, showDetails ? 'Hide' : 'View')
+            )
+          ),
+
+          // Expandable details
+          showDetails && h('div', { className: 'mt-4 pt-4 border-t border-gray-100 animate-slide-in' },
+            h('div', { className: 'mb-3' },
+              h('p', { className: 'text-xs font-semibold text-gray-700 mb-1' }, 'Ingredients:'),
+              h('div', { className: 'flex flex-wrap gap-1' },
+                recipe.ingredients.map((ing, i) =>
+                  h('span', { key: i, className: 'px-2 py-1 bg-gray-100 rounded text-xs' }, ing)
+                )
+              )
+            ),
+            h('div', { className: 'mb-3' },
+              h('p', { className: 'text-xs font-semibold text-gray-700 mb-1' }, 'Instructions:'),
+              h('p', { className: 'text-xs text-gray-600 leading-relaxed' }, recipe.instructions)
+            ),
+            recipe.nutrition && h('div', { className: 'grid grid-cols-4 gap-2' },
+              h('div', { className: 'text-center p-2 bg-blue-50 rounded' },
+                h('div', { className: 'text-xs text-gray-600' }, 'Protein'),
+                h('div', { className: 'font-bold text-blue-600' }, `${recipe.protein}g`)
+              ),
+              h('div', { className: 'text-center p-2 bg-green-50 rounded' },
+                h('div', { className: 'text-xs text-gray-600' }, 'Carbs'),
+                h('div', { className: 'font-bold text-green-600' }, `${recipe.carbs}g`)
+              ),
+              h('div', { className: 'text-center p-2 bg-yellow-50 rounded' },
+                h('div', { className: 'text-xs text-gray-600' }, 'Fat'),
+                h('div', { className: 'font-bold text-yellow-600' }, `${recipe.fat}g`)
+              ),
+              h('div', { className: 'text-center p-2 bg-purple-50 rounded' },
+                h('div', { className: 'text-xs text-gray-600' }, 'Fiber'),
+                h('div', { className: 'font-bold text-purple-600' }, `${recipe.fiber || 0}g`)
+              )
+            )
+          )
+        )
+      );
+    }
+
+    // ============ CALENDAR SLOT COMPONENT ============
+    function CalendarSlot({ date, mealType, recipe, onDrop, onRemove, onQuickView }) {
+      const [dragOver, setDragOver] = useState(false);
+
+      return h('div', {
+        className: `meal-slot-shine relative p-2 rounded-lg border-2 border-dashed min-h-24 transition-all duration-300 ${dragOver ? 'drag-over' : 'border-gray-300 hover:border-indigo-400 hover:bg-gradient-to-br hover:from-indigo-50 hover:to-purple-50'}`,
+        onDragOver: (e) => { 
+          e.preventDefault(); 
+          e.dataTransfer.dropEffect = 'move';
+          setDragOver(true); 
+        },
+        onDragLeave: () => setDragOver(false),
+        onDrop: (e) => {
+          e.preventDefault();
+          setDragOver(false);
+          const recipeId = e.dataTransfer.getData('recipeId') || e.dataTransfer.getData('text/plain');
+          if (recipeId) {
+            onDrop(date, mealType, recipeId);
+          }
+        }
+      },
+        h('div', { className: 'text-xs font-semibold text-gray-700 mb-1 flex items-center gap-1' },
+          h('i', { className: `fas ${mealType === 'Breakfast' ? 'fa-mug-hot' : mealType === 'Lunch' ? 'fa-utensils' : 'fa-moon'} text-indigo-500` }),
+          mealType
+        ),
+        recipe ? h('div', { className: 'group' },
+          h('div', { 
+            className: 'gradient-bg-animated text-white p-2 rounded-lg cursor-pointer hover:shadow-xl transition-all duration-300 hover:scale-105 relative overflow-hidden',
+            onClick: () => onQuickView(recipe)
+          },
+            h('div', { className: 'absolute top-0 right-0 w-20 h-20 bg-white/10 rounded-full -mr-10 -mt-10' }),
+            h('div', { className: 'flex items-center gap-2 mb-1 relative z-10' },
+              h('img', { src: recipe.imageUrl, className: 'w-10 h-10 rounded-lg object-cover ring-2 ring-white/30', alt: '' }),
+              h('div', { className: 'flex-1 min-w-0' },
+                h('div', { className: 'font-semibold text-sm truncate drop-shadow-md' }, recipe.title),
+                h('div', { className: 'text-xs opacity-90 flex items-center gap-1' }, 
+                  h('i', { className: 'fas fa-fire' }),
+                  `${recipe.calories} cal`
+                )
+              )
+            ),
+            h('button', {
+              onClick: (e) => { e.stopPropagation(); onRemove(date, mealType); },
+              className: 'absolute top-1 right-1 w-6 h-6 bg-red-500 hover:bg-red-600 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-lg'
+            }, h('i', { className: 'fas fa-times text-white text-xs' }))
+          )
+        ) : h('div', { className: 'flex items-center justify-center h-20 text-gray-400' },
+          h('div', { className: 'text-center' },
+            h('i', { className: 'fas fa-plus-circle text-2xl mb-1' }),
+            h('div', { className: 'text-xs' }, dragOver ? 'Drop here' : 'Drag recipe')
+          )
+        )
+      );
+    }
+
+    // ============ GROCERY LIST COMPONENT ============
+    function GroceryList({ mealPlan, recipes }) {
+      const groceries = useMemo(() => {
+        const items = {};
+        Object.values(mealPlan).forEach(recipe => {
+          if (recipe && recipe.ingredients) {
+            recipe.ingredients.forEach(ing => {
+              if (!items[ing]) {
+                items[ing] = { name: ing, checked: false, category: 'Other' };
+              }
+            });
+          }
+        });
+        return Object.values(items);
+      }, [mealPlan]);
+
+      const [checkedItems, setCheckedItems] = useState({});
+
+      return h('div', { className: 'bg-white rounded-xl shadow-lg p-6' },
+        h('div', { className: 'flex items-center justify-between mb-4' },
+          h('h3', { className: 'text-lg font-bold text-gray-900 flex items-center gap-2' },
+            h('i', { className: 'fas fa-shopping-cart text-indigo-600' }),
+            'Grocery List'
+          ),
+          h('button', {
+            onClick: () => {
+              const text = groceries.map(g => `☐ ${g.name}`).join('\n');
+              navigator.clipboard.writeText(text);
+              alert('Copied to clipboard!');
+            },
+            className: 'px-3 py-1 bg-indigo-600 text-white text-sm rounded-lg hover:bg-indigo-700'
+          }, h('i', { className: 'fas fa-copy mr-1' }), 'Copy')
+        ),
+        groceries.length === 0 ? 
+          h('p', { className: 'text-gray-500 text-center py-8' }, 'Add meals to generate grocery list') :
+          h('div', { className: 'space-y-2 max-h-64 overflow-y-auto' },
+            groceries.map((item, i) =>
+              h('label', { 
+                key: i, 
+                className: `flex items-center gap-3 p-2 rounded-lg hover:bg-gray-50 cursor-pointer ${checkedItems[item.name] ? 'opacity-50' : ''}`
+              },
+                h('input', {
+                  type: 'checkbox',
+                  checked: checkedItems[item.name] || false,
+                  onChange: (e) => setCheckedItems(prev => ({ ...prev, [item.name]: e.target.checked })),
+                  className: 'w-4 h-4 text-indigo-600 rounded'
+                }),
+                h('span', { className: `flex-1 text-sm ${checkedItems[item.name] ? 'line-through' : ''}` }, item.name)
+              )
+            )
+          )
+      );
+    }
+
+    // ============ NUTRITION DASHBOARD ============
+    function NutritionDashboard({ mealPlan }) {
+      const stats = useMemo(() => calculateNutrition(Object.values(mealPlan).filter(Boolean)), [mealPlan]);
+      const dailyGoals = { calories: 2000, protein: 150, carbs: 250, fat: 65 };
+
+      return h('div', { className: 'bg-white rounded-xl shadow-lg p-6' },
+        h('h3', { className: 'text-lg font-bold text-gray-900 mb-4 flex items-center gap-2' },
+          h('i', { className: 'fas fa-chart-pie text-indigo-600' }),
+          'Nutrition Overview'
+        ),
+        h('div', { className: 'grid grid-cols-2 gap-4' },
+          ['calories', 'protein', 'carbs', 'fat'].map(nutrient => {
+            const value = stats[nutrient];
+            const goal = dailyGoals[nutrient];
+            const percentage = Math.min((value / goal) * 100, 100);
+            const colors = { 
+              calories: 'from-blue-400 to-blue-600', 
+              protein: 'from-purple-400 to-purple-600', 
+              carbs: 'from-green-400 to-green-600', 
+              fat: 'from-yellow-400 to-yellow-600' 
+            };
+            const icons = { calories: '🔥', protein: '💪', carbs: '🌾', fat: '🥑' };
+            
+            return h('div', { key: nutrient, className: 'p-4 bg-gradient-to-br from-gray-50 to-gray-100 rounded-xl shadow-sm hover:shadow-md transition-shadow' },
+              h('div', { className: 'flex items-center justify-between mb-2' },
+                h('span', { className: 'text-sm font-bold text-gray-800 capitalize flex items-center gap-1' }, 
+                  icons[nutrient],
+                  nutrient
+                ),
+                h('span', { className: 'text-xs font-semibold text-gray-600 bg-white px-2 py-1 rounded-full' }, 
+                  `${value}/${goal}${nutrient === 'calories' ? '' : 'g'}`
+                )
+              ),
+              h('div', { className: 'w-full bg-gray-200 rounded-full h-3 overflow-hidden shadow-inner' },
+                h('div', { 
+                  className: `progress-bar bg-gradient-to-r ${colors[nutrient]} h-3 rounded-full shadow-sm`,
+                  style: { width: `${percentage}%` }
+                })
+              ),
+              h('div', { className: 'mt-2 text-xs text-gray-500 text-right' }, 
+                `${Math.round(percentage)}% of daily goal`
+              )
+            );
+          })
+        )
+      );
+    }
+
+    // ============ MEAL TEMPLATES ============
+    function MealTemplates({ onApplyTemplate, recipes }) {
+      const templates = [
+        { id: 'healthy', name: 'Healthy Week', icon: 'fa-heartbeat', description: 'Balanced, nutritious meals', filter: r => r.calories < 500 },
+        { id: 'quick', name: 'Quick & Easy', icon: 'fa-bolt', description: 'Under 30 minutes', filter: r => parseInt(r.cookTime) <= 30 },
+        { id: 'vegetarian', name: 'Vegetarian', icon: 'fa-leaf', description: 'Plant-based meals', filter: r => r.tags && r.tags.includes('Vegetarian') },
+        { id: 'high-protein', name: 'High Protein', icon: 'fa-dumbbell', description: 'Protein-focused', filter: r => r.protein >= 30 }
+      ];
+
+      return h('div', { className: 'grid grid-cols-2 gap-3' },
+        templates.map(template =>
+          h('button', {
+            key: template.id,
+            onClick: () => onApplyTemplate(template),
+            className: 'p-4 bg-white rounded-xl shadow-md hover:shadow-xl transition-all hover:scale-105 text-left'
+          },
+            h('div', { className: 'flex items-center gap-3 mb-2' },
+              h('div', { className: 'w-10 h-10 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-lg flex items-center justify-center' },
+                h('i', { className: `fas ${template.icon} text-white` })
+              ),
+              h('div', null,
+                h('div', { className: 'font-bold text-gray-900 text-sm' }, template.name),
+                h('div', { className: 'text-xs text-gray-500' }, template.description)
+              )
+            )
+          )
+        )
+      );
+    }
+
+    // ============ MUSIC PLAYER ============
+    function MusicPlayer() {
+      const [currentSong, setCurrentSong] = useState(0);
+      const [isPlaying, setIsPlaying] = useState(false);
+      const [volume, setVolume] = useState(70);
+      const [showPlaylist, setShowPlaylist] = useState(true);
+      const audioRef = React.useRef(null);
+
+      const playlist = [
+        { id: 1, title: '295', artist: 'Sidhu Moose Wala', duration: '4:23', mood: 'Energetic', genre: 'Punjabi', cover: '🎤', url: 'https://www.youtube.com/watch?v=mwTyJgpRJQg' },
+        { id: 2, title: 'Brown Munde', artist: 'AP Dhillon', duration: '3:45', mood: 'Upbeat', genre: 'Punjabi', cover: '🔥', url: 'https://www.youtube.com/watch?v=VNs_cCtdbPc' },
+        { id: 3, title: 'Excuses', artist: 'AP Dhillon', duration: '3:20', mood: 'Chill', genre: 'Punjabi', cover: '💫', url: 'https://www.youtube.com/watch?v=32wfVT0wGaQ' },
+        { id: 4, title: 'So High', artist: 'Sidhu Moose Wala', duration: '4:10', mood: 'Powerful', genre: 'Punjabi', cover: '🦁', url: 'https://www.youtube.com/watch?v=SDTZ7iX4vTQ' },
+        { id: 5, title: 'Tauba Tauba', artist: 'Karan Aujla', duration: '3:55', mood: 'Party', genre: 'Punjabi', cover: '🎉', url: 'https://www.youtube.com/watch?v=FBwJqMZpSNQ' },
+        { id: 6, title: 'The Last Ride', artist: 'Sidhu Moose Wala', duration: '4:50', mood: 'Energetic', genre: 'Punjabi', cover: '⚡', url: 'https://www.youtube.com/watch?v=v_XNGGYIeBs' },
+        { id: 7, title: 'Baller', artist: 'Shubh', duration: '3:40', mood: 'Romantic', genre: 'Punjabi', cover: '❤️', url: 'https://www.youtube.com/watch?v=WmAQC09Ahp0' },
+        { id: 8, title: 'Prada', artist: 'Jass Manak', duration: '3:25', mood: 'Chill', genre: 'Punjabi', cover: '😎', url: 'https://www.youtube.com/watch?v=-NyfOTgQoqA' },
+        { id: 9, title: 'Lehanga', artist: 'Jass Manak', duration: '3:18', mood: 'Romantic', genre: 'Punjabi', cover: '💝', url: 'https://www.youtube.com/watch?v=UxQQReI438I' },
+        { id: 10, title: 'No Competition', artist: 'Jass Manak', duration: '4:15', mood: 'Upbeat', genre: 'Punjabi', cover: '�', url: 'https://www.youtube.com/watch?v=7NCpJWyoN_U' },
+        { id: 11, title: 'Gallan Goodiyaan', artist: 'Yashraj', duration: '3:52', mood: 'Romantic', genre: 'Punjabi', cover: '💕', url: 'https://www.youtube.com/watch?v=jGQDG_yeFbU' },
+        { id: 12, title: 'Filhall', artist: 'B Praak', duration: '4:30', mood: 'Emotional', genre: 'Punjabi', cover: '😢', url: 'https://www.youtube.com/watch?v=AuYAxs4rIMc' },
+        { id: 13, title: 'Amplifier', artist: 'Jass Manak', duration: '3:35', mood: 'Party', genre: 'Punjabi', cover: '�', url: 'https://www.youtube.com/watch?v=QRp8caGlYt8' },
+        { id: 14, title: 'Satisfya', artist: 'B Praak', duration: '4:05', mood: 'Emotional', genre: 'Punjabi', cover: '💔', url: 'https://www.youtube.com/watch?v=pfVODjDBFxU' },
+        { id: 15, title: 'Naah', artist: 'Harrdy Sandhu', duration: '4:40', mood: 'Powerful', genre: 'Punjabi', cover: '�', url: 'https://www.youtube.com/watch?v=gypsWiRXn2Y' }
+      ];
+
+      const moods = ['All', 'Energetic', 'Upbeat', 'Chill', 'Powerful', 'Party', 'Romantic', 'Emotional'];
+      
+      // Audio control effects
+      React.useEffect(() => {
+        if (audioRef.current) {
+          audioRef.current.volume = volume / 100;
+        }
+      }, [volume]);
+
+      React.useEffect(() => {
+        if (audioRef.current) {
+          if (isPlaying) {
+            audioRef.current.play().catch(err => console.log('Playback failed:', err));
+          } else {
+            audioRef.current.pause();
+          }
+        }
+      }, [isPlaying, currentSong]);
+
+      const handleSongEnd = () => {
+        setCurrentSong((currentSong + 1) % playlist.length);
+      };
+
+      const handlePlayPause = () => {
+        setIsPlaying(!isPlaying);
+      };
+
+      const handlePrevious = () => {
+        setCurrentSong(currentSong > 0 ? currentSong - 1 : playlist.length - 1);
+        setIsPlaying(true);
+      };
+
+      const handleNext = () => {
+        setCurrentSong((currentSong + 1) % playlist.length);
+        setIsPlaying(true);
+      };
+
+      const handleSongSelect = (index) => {
+        setCurrentSong(index);
+        setIsPlaying(true);
+      };
+      const [selectedMood, setSelectedMood] = useState('All');
+
+      const filteredPlaylist = selectedMood === 'All' 
+        ? playlist 
+        : playlist.filter(song => song.mood === selectedMood);
+
+      const song = playlist[currentSong];
+
+      return h('div', { className: 'grid grid-cols-1 lg:grid-cols-3 gap-6' },
+        // Now Playing Card
+        h('div', { className: 'lg:col-span-2 glass rounded-2xl shadow-2xl p-8 animate-slide-up' },
+          h('div', { className: 'text-center mb-6' },
+            h('div', { className: 'text-xs font-bold text-indigo-600 uppercase tracking-wider mb-2' }, '🎧 Now Playing'),
+            h('div', { className: 'text-xs text-gray-500 bg-indigo-50 px-4 py-2 rounded-full inline-block' }, 
+              h('i', { className: 'fas fa-info-circle mr-1' }),
+              'Click ▶️ on the video to start playing'
+            )
+          ),
+          
+          // YouTube Video Player
+          h('div', { className: 'relative mb-8 rounded-2xl overflow-hidden shadow-2xl' },
+            h('iframe', {
+              className: 'w-full aspect-video rounded-2xl',
+              src: `https://www.youtube.com/embed/${song.url ? song.url.split('v=')[1] : 'mwTyJgpRJQg'}?rel=0&modestbranding=1`,
+              title: song.title,
+              frameBorder: '0',
+              allow: 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share',
+              allowFullScreen: true,
+              referrerPolicy: 'strict-origin-when-cross-origin'
+            })
+          ),
+
+          // Song Info
+          h('div', { className: 'text-center mb-6' },
+            h('h2', { className: 'text-3xl font-bold gradient-text mb-2' }, song.title),
+            h('p', { className: 'text-lg text-gray-600 mb-1' }, song.artist),
+            h('div', { className: 'flex items-center justify-center gap-4 text-sm text-gray-500' },
+              h('span', { className: 'px-3 py-1 bg-indigo-100 text-indigo-700 rounded-full font-medium' }, song.genre),
+              h('span', { className: 'px-3 py-1 bg-purple-100 text-purple-700 rounded-full font-medium' }, song.mood)
+            )
+          ),
+
+          // Progress Bar
+          h('div', { className: 'mb-6' },
+            h('div', { className: 'h-2 bg-gray-200 rounded-full overflow-hidden mb-2' },
+              h('div', { 
+                className: 'h-full bg-gradient-to-r from-indigo-600 to-purple-600 rounded-full transition-all duration-300',
+                style: { width: isPlaying ? '45%' : '0%' }
+              })
+            ),
+            h('div', { className: 'flex justify-between text-xs text-gray-500' },
+              h('span', null, isPlaying ? '1:42' : '0:00'),
+              h('span', null, song.duration)
+            )
+          ),
+
+          // Hidden Audio Element
+          h('audio', {
+            ref: audioRef,
+            src: song.url,
+            onEnded: handleSongEnd,
+            preload: 'auto'
+          }),
+
+          // Controls
+          h('div', { className: 'flex items-center justify-center gap-4 mb-6' },
+            h('button', {
+              onClick: handlePrevious,
+              className: 'w-12 h-12 glass rounded-full flex items-center justify-center hover:shadow-lg transition-all hover:scale-110'
+            }, h('i', { className: 'fas fa-backward text-indigo-600' })),
+            
+            h('button', {
+              onClick: handlePlayPause,
+              className: 'w-16 h-16 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-full flex items-center justify-center hover:shadow-2xl transition-all hover:scale-110 shadow-lg'
+            }, h('i', { className: `fas ${isPlaying ? 'fa-pause' : 'fa-play'} text-white text-xl ${isPlaying ? '' : 'ml-1'}` })),
+            
+            h('button', {
+              onClick: handleNext,
+              className: 'w-12 h-12 glass rounded-full flex items-center justify-center hover:shadow-lg transition-all hover:scale-110'
+            }, h('i', { className: 'fas fa-forward text-indigo-600' }))
+          ),
+
+          // Volume Control
+          h('div', { className: 'flex items-center gap-4 max-w-md mx-auto' },
+            h('i', { className: 'fas fa-volume-down text-indigo-600' }),
+            h('input', {
+              type: 'range',
+              min: 0,
+              max: 100,
+              value: volume,
+              onChange: (e) => setVolume(e.target.value),
+              className: 'flex-1 h-2 bg-gray-200 rounded-full appearance-none cursor-pointer slider'
+            }),
+            h('i', { className: 'fas fa-volume-up text-indigo-600' }),
+            h('span', { className: 'text-sm font-medium text-gray-600 w-12 text-right' }, `${volume}%`)
+          )
+        ),
+
+        // Playlist Sidebar
+        h('div', { className: 'glass rounded-2xl shadow-xl p-6 animate-slide-up' },
+          h('div', { className: 'flex items-center justify-between mb-6' },
+            h('h3', { className: 'text-xl font-bold gradient-text flex items-center gap-2' },
+              h('i', { className: 'fas fa-list-music text-indigo-600' }),
+              'Playlist'
+            ),
+            h('span', { className: 'text-sm text-gray-500' }, `${playlist.length} songs`)
+          ),
+
+          // Mood Filter
+          h('div', { className: 'mb-4' },
+            h('div', { className: 'flex flex-wrap gap-2' },
+              moods.map(mood =>
+                h('button', {
+                  key: mood,
+                  onClick: () => setSelectedMood(mood),
+                  className: `px-3 py-1 rounded-full text-xs font-medium transition-all ${selectedMood === mood ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`
+                }, mood)
+              )
+            )
+          ),
+
+          // Song List
+          h('div', { className: 'space-y-2 max-h-96 overflow-y-auto custom-scrollbar' },
+            filteredPlaylist.map((s, index) =>
+              h('div', {
+                key: s.id,
+                onClick: () => handleSongSelect(playlist.indexOf(s)),
+                className: `p-3 rounded-xl cursor-pointer transition-all ${currentSong === playlist.indexOf(s) ? 'bg-gradient-to-r from-indigo-100 to-purple-100 shadow-md' : 'hover:bg-gray-50'}`
+              },
+                h('div', { className: 'flex items-center gap-3' },
+                  h('div', { className: 'w-12 h-12 bg-gradient-to-br from-indigo-400 to-purple-500 rounded-lg flex items-center justify-center text-2xl shadow-md' },
+                    s.cover
+                  ),
+                  h('div', { className: 'flex-1 min-w-0' },
+                    h('div', { className: 'font-bold text-gray-900 text-sm truncate' }, s.title),
+                    h('div', { className: 'text-xs text-gray-500 flex items-center gap-2' },
+                      h('span', null, s.artist),
+                      h('span', null, '•'),
+                      h('span', null, s.duration)
+                    )
+                  ),
+                  currentSong === playlist.indexOf(s) && isPlaying && 
+                    h('div', { className: 'flex items-center gap-1' },
+                      h('div', { className: 'w-1 h-3 bg-indigo-600 rounded-full animate-pulse', style: { animationDelay: '0s' } }),
+                      h('div', { className: 'w-1 h-4 bg-indigo-600 rounded-full animate-pulse', style: { animationDelay: '0.2s' } }),
+                      h('div', { className: 'w-1 h-3 bg-indigo-600 rounded-full animate-pulse', style: { animationDelay: '0.4s' } })
+                    )
+                )
+              )
+            )
+          ),
+
+          filteredPlaylist.length === 0 && h('div', { className: 'text-center py-8 text-gray-500' },
+            h('i', { className: 'fas fa-music text-4xl mb-2 opacity-50' }),
+            h('p', null, 'No songs found for this mood')
+          )
+        )
+      );
+    }
+
+    // ============ MAIN DASHBOARD ============
+    function Dashboard({ user, onLogout }) {
+      const [showTutorial, setShowTutorial] = useState(!localStorage.getItem('tutorialCompleted'));
+      const [tutorialStep, setTutorialStep] = useState(0);
+      const [darkMode, setDarkMode] = useState(false);
+      const [userStats, setUserStats] = useState({
+        mealsPlanned: 0,
+        recipesCooked: 0,
+        healthyMeals: 0,
+        quickMeals: 0,
+        recipesRated: 0,
+        groceryLists: 0,
+        favorites: 0
+      });
+
+      const [recipes, setRecipes] = useState([
+        { id: '1', title: 'Grilled Chicken Salad', cookTime: '25 min', difficulty: 'Easy', calories: 380, protein: 35, carbs: 25, fat: 12, fiber: 8, rating: 5, favorite: false, tags: ['Healthy', 'High-Protein', 'Gluten-Free'], ingredients: ['Chicken breast', 'Mixed greens', 'Cherry tomatoes', 'Cucumber', 'Olive oil', 'Lemon juice', 'Feta cheese'], instructions: 'Season chicken with herbs and grill until golden. Toss fresh greens with cherry tomatoes, cucumber, and crumbled feta. Drizzle with olive oil and lemon dressing.', imageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400' },
+        { id: '2', title: 'Salmon Teriyaki Bowl', cookTime: '30 min', difficulty: 'Medium', calories: 520, protein: 42, carbs: 48, fat: 18, fiber: 6, rating: 5, favorite: true, tags: ['Seafood', 'Asian', 'High-Protein'], ingredients: ['Salmon fillet', 'Jasmine rice', 'Broccoli', 'Teriyaki sauce', 'Sesame seeds', 'Green onions', 'Ginger'], instructions: 'Marinate salmon in teriyaki sauce. Cook rice and steam broccoli. Pan-sear salmon until caramelized. Serve over rice with vegetables and garnish with sesame seeds.', imageUrl: 'https://images.unsplash.com/photo-1467003909585-2f8a72700288?w=400' },
+        { id: '3', title: 'Vegetarian Buddha Bowl', cookTime: '20 min', difficulty: 'Easy', calories: 350, protein: 15, carbs: 52, fat: 10, fiber: 12, rating: 5, favorite: false, tags: ['Vegetarian', 'Vegan', 'Healthy', 'Gluten-Free'], ingredients: ['Quinoa', 'Chickpeas', 'Avocado', 'Kale', 'Tahini', 'Sweet potato', 'Lemon'], instructions: 'Cook quinoa and roast chickpeas with spices. Massage kale with lemon. Arrange with roasted sweet potato and avocado. Drizzle tahini dressing.', imageUrl: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=400' },
+        { id: '4', title: 'Spicy Thai Noodles', cookTime: '25 min', difficulty: 'Easy', calories: 420, protein: 18, carbs: 58, fat: 14, fiber: 5, rating: 4, favorite: false, tags: ['Asian', 'Spicy', 'Vegetarian', 'Quick'], ingredients: ['Rice noodles', 'Tofu', 'Bell peppers', 'Peanut sauce', 'Lime', 'Cilantro', 'Peanuts', 'Chili flakes'], instructions: 'Cook noodles and press tofu. Stir-fry tofu until crispy, add vegetables. Toss with peanut sauce and noodles. Top with crushed peanuts, cilantro, and lime.', imageUrl: 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=400' },
+        { id: '5', title: 'Mediterranean Wrap', cookTime: '15 min', difficulty: 'Easy', calories: 390, protein: 22, carbs: 42, fat: 15, fiber: 7, rating: 4, favorite: true, tags: ['Mediterranean', 'Quick', 'Vegetarian'], ingredients: ['Whole wheat tortilla', 'Hummus', 'Feta cheese', 'Spinach', 'Olives', 'Sun-dried tomatoes', 'Red onion'], instructions: 'Spread hummus generously on tortilla. Layer fresh spinach, crumbled feta, olives, and sun-dried tomatoes. Roll tightly and slice.', imageUrl: 'https://images.unsplash.com/photo-1626700051175-6818013e1d4f?w=400' },
+        { id: '6', title: 'Beef Stir-Fry', cookTime: '35 min', difficulty: 'Medium', calories: 480, protein: 38, carbs: 32, fat: 22, fiber: 4, rating: 5, favorite: false, tags: ['High-Protein', 'Asian', 'Keto-Friendly'], ingredients: ['Beef strips', 'Broccoli', 'Carrots', 'Soy sauce', 'Ginger', 'Garlic', 'Oyster sauce', 'Sesame oil'], instructions: 'Marinate beef in soy sauce and ginger. Heat wok to high, sear beef quickly. Add vegetables and sauce. Toss until glazed and serve immediately.', imageUrl: 'https://images.unsplash.com/photo-1603133872878-684f208fb84b?w=400' },
+        { id: '7', title: 'Greek Yogurt Parfait', cookTime: '10 min', difficulty: 'Easy', calories: 280, protein: 20, carbs: 38, fat: 6, fiber: 8, rating: 5, favorite: true, tags: ['Breakfast', 'Healthy', 'Quick', 'Vegetarian'], ingredients: ['Greek yogurt', 'Granola', 'Mixed berries', 'Honey', 'Almonds', 'Chia seeds'], instructions: 'Layer creamy Greek yogurt with crunchy granola. Add fresh berries and a drizzle of honey. Top with sliced almonds and chia seeds.', imageUrl: 'https://images.unsplash.com/photo-1488477181946-6428a0291777?w=400' },
+        { id: '8', title: 'Mushroom Risotto', cookTime: '40 min', difficulty: 'Hard', calories: 450, protein: 12, carbs: 68, fat: 16, fiber: 3, rating: 5, favorite: false, tags: ['Italian', 'Vegetarian', 'Comfort'], ingredients: ['Arborio rice', 'Mixed mushrooms', 'Parmesan', 'White wine', 'Butter', 'Shallots', 'Vegetable broth', 'Thyme'], instructions: 'Sauté mushrooms and shallots. Toast arborio rice, deglaze with wine. Add broth gradually, stirring constantly. Finish with butter and parmesan for creamy texture.', imageUrl: 'https://images.unsplash.com/photo-1476124369491-b79de9ff5207?w=400' },
+        { id: '9', title: 'Avocado Toast Supreme', cookTime: '10 min', difficulty: 'Easy', calories: 320, protein: 12, carbs: 35, fat: 18, fiber: 10, rating: 4, favorite: true, tags: ['Breakfast', 'Quick', 'Vegetarian', 'Healthy'], ingredients: ['Sourdough bread', 'Avocado', 'Cherry tomatoes', 'Eggs', 'Everything bagel seasoning', 'Microgreens'], instructions: 'Toast sourdough until golden. Mash avocado with lime and salt. Spread on toast, top with sliced tomatoes, poached egg, and everything seasoning.', imageUrl: 'https://images.unsplash.com/photo-1541519227354-08fa5d50c44d?w=400' },
+        { id: '10', title: 'Honey Garlic Shrimp', cookTime: '20 min', difficulty: 'Easy', calories: 340, protein: 32, carbs: 28, fat: 10, fiber: 2, rating: 5, favorite: false, tags: ['Seafood', 'Quick', 'High-Protein', 'Asian'], ingredients: ['Large shrimp', 'Honey', 'Garlic', 'Soy sauce', 'Ginger', 'Red pepper flakes', 'Green beans'], instructions: 'Marinate shrimp in honey-garlic sauce. Sauté until pink and caramelized. Stir-fry green beans. Toss everything together and serve over rice.', imageUrl: 'https://images.unsplash.com/photo-1565680018434-b513d5e5fd47?w=400' },
+        { id: '11', title: 'Caprese Pasta Salad', cookTime: '25 min', difficulty: 'Easy', calories: 410, protein: 16, carbs: 54, fat: 14, fiber: 4, rating: 4, favorite: false, tags: ['Italian', 'Vegetarian', 'Summer'], ingredients: ['Penne pasta', 'Mozzarella balls', 'Cherry tomatoes', 'Fresh basil', 'Balsamic glaze', 'Olive oil', 'Garlic'], instructions: 'Cook pasta al dente. Toss with halved tomatoes, mozzarella, and torn basil. Dress with olive oil and balsamic glaze. Serve chilled.', imageUrl: 'https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?w=400' },
+        { id: '12', title: 'Korean Bibimbap', cookTime: '45 min', difficulty: 'Medium', calories: 550, protein: 28, carbs: 72, fat: 16, fiber: 8, rating: 5, favorite: true, tags: ['Korean', 'High-Protein', 'Comfort'], ingredients: ['Rice', 'Beef', 'Spinach', 'Carrots', 'Bean sprouts', 'Gochujang', 'Egg', 'Sesame oil', 'Kimchi'], instructions: 'Prepare rice and marinate beef. Sauté vegetables separately. Arrange on rice with fried egg on top. Mix with gochujang sauce before eating.', imageUrl: 'https://images.unsplash.com/photo-1553621042-f6e147245754?w=400' },
+        { id: '13', title: 'Chicken Tikka Masala', cookTime: '50 min', difficulty: 'Medium', calories: 520, protein: 42, carbs: 38, fat: 20, fiber: 6, rating: 5, favorite: false, tags: ['Indian', 'High-Protein', 'Spicy', 'Comfort'], ingredients: ['Chicken thighs', 'Tikka masala sauce', 'Heavy cream', 'Tomatoes', 'Garam masala', 'Ginger', 'Garlic', 'Basmati rice', 'Cilantro'], instructions: 'Marinate chicken in yogurt and spices. Grill until charred. Simmer in creamy tomato sauce with aromatic spices. Serve with fluffy basmati rice.', imageUrl: 'https://images.unsplash.com/photo-1565557623262-b51c2513a641?w=400' },
+        { id: '14', title: 'Quinoa Power Bowl', cookTime: '30 min', difficulty: 'Easy', calories: 420, protein: 18, carbs: 56, fat: 14, fiber: 12, rating: 4, favorite: true, tags: ['Healthy', 'Vegan', 'High-Protein', 'Gluten-Free'], ingredients: ['Quinoa', 'Black beans', 'Corn', 'Bell peppers', 'Avocado', 'Lime', 'Cilantro', 'Cumin'], instructions: 'Cook quinoa with cumin. Roast corn and peppers. Mix with black beans. Top with avocado, lime juice, and fresh cilantro.', imageUrl: 'https://images.unsplash.com/photo-1505253758473-96b7015fcd40?w=400' },
+        { id: '15', title: 'Pesto Chicken Pasta', cookTime: '30 min', difficulty: 'Easy', calories: 540, protein: 36, carbs: 58, fat: 18, fiber: 4, rating: 5, favorite: false, tags: ['Italian', 'Quick', 'High-Protein'], ingredients: ['Penne pasta', 'Chicken breast', 'Pesto sauce', 'Cherry tomatoes', 'Parmesan', 'Pine nuts', 'Fresh basil'], instructions: 'Cook pasta and grill chicken. Toss pasta with pesto and sliced chicken. Add roasted tomatoes, parmesan, and toasted pine nuts.', imageUrl: 'https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?w=400' },
+        { id: '16', title: 'Smoothie Bowl Paradise', cookTime: '10 min', difficulty: 'Easy', calories: 310, protein: 15, carbs: 48, fat: 8, fiber: 10, rating: 5, favorite: true, tags: ['Breakfast', 'Healthy', 'Quick', 'Vegan'], ingredients: ['Frozen berries', 'Banana', 'Protein powder', 'Almond milk', 'Granola', 'Coconut flakes', 'Chia seeds', 'Honey'], instructions: 'Blend frozen fruits with protein powder and almond milk. Pour into bowl. Top artistically with granola, coconut, chia seeds, and fresh fruit.', imageUrl: 'https://images.unsplash.com/photo-1590301157890-4810ed352733?w=400' },
+        { id: '17', title: 'Mexican Street Tacos', cookTime: '35 min', difficulty: 'Medium', calories: 480, protein: 32, carbs: 44, fat: 18, fiber: 8, rating: 5, favorite: false, tags: ['Mexican', 'High-Protein', 'Spicy'], ingredients: ['Flank steak', 'Corn tortillas', 'Cilantro', 'Onion', 'Lime', 'Salsa verde', 'Radishes', 'Cotija cheese'], instructions: 'Marinate and grill flank steak. Slice thinly. Warm tortillas. Top with meat, diced onions, cilantro, radishes, and crumbled cotija. Squeeze lime.', imageUrl: 'https://images.unsplash.com/photo-1565299585323-38d6b0865b47?w=400' },
+        { id: '18', title: 'Lemon Herb Cod', cookTime: '25 min', difficulty: 'Easy', calories: 280, protein: 34, carbs: 12, fat: 10, fiber: 3, rating: 4, favorite: false, tags: ['Seafood', 'Healthy', 'Quick', 'Gluten-Free'], ingredients: ['Cod fillet', 'Lemon', 'Fresh herbs', 'White wine', 'Garlic', 'Asparagus', 'Olive oil'], instructions: 'Season cod with lemon and herbs. Bake with white wine until flaky. Roast asparagus with garlic and olive oil. Serve with lemon wedges.', imageUrl: 'https://images.unsplash.com/photo-1580959375944-2c89d0ede9f6?w=400' },
+        { id: '19', title: 'Thai Green Curry', cookTime: '40 min', difficulty: 'Medium', calories: 460, protein: 24, carbs: 52, fat: 18, fiber: 6, rating: 5, favorite: true, tags: ['Thai', 'Spicy', 'Comfort', 'Asian'], ingredients: ['Chicken', 'Green curry paste', 'Coconut milk', 'Bamboo shoots', 'Thai basil', 'Eggplant', 'Jasmine rice', 'Fish sauce'], instructions: 'Sauté curry paste until fragrant. Add coconut milk and chicken. Simmer with vegetables until tender. Finish with Thai basil. Serve over jasmine rice.', imageUrl: 'https://images.unsplash.com/photo-1455619452474-d2be8b1e70cd?w=400' },
+        { id: '20', title: 'Breakfast Burrito Bowl', cookTime: '20 min', difficulty: 'Easy', calories: 440, protein: 28, carbs: 42, fat: 18, fiber: 8, rating: 4, favorite: false, tags: ['Breakfast', 'Mexican', 'High-Protein', 'Quick'], ingredients: ['Scrambled eggs', 'Black beans', 'Avocado', 'Salsa', 'Cheese', 'Hash browns', 'Sour cream', 'Green onions'], instructions: 'Cook crispy hash browns. Scramble eggs with cheese. Warm black beans. Assemble bowl with all toppings. Add avocado, salsa, and sour cream.', imageUrl: 'https://images.unsplash.com/photo-1626645738196-c2a7c87a8f58?w=400' },
+        { id: '21', title: 'Moroccan Tagine', cookTime: '55 min', difficulty: 'Medium', calories: 490, protein: 26, carbs: 58, fat: 16, fiber: 10, rating: 5, favorite: false, tags: ['Moroccan', 'Comfort', 'Spicy'], ingredients: ['Lamb', 'Chickpeas', 'Apricots', 'Couscous', 'Cinnamon', 'Cumin', 'Tomatoes', 'Almonds'], instructions: 'Brown lamb with aromatic spices. Add chickpeas, apricots, and tomatoes. Simmer slowly until tender. Serve over fluffy couscous with toasted almonds.', imageUrl: 'https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=400' },
+        { id: '22', title: 'Crispy Tofu Bowl', cookTime: '30 min', difficulty: 'Easy', calories: 380, protein: 22, carbs: 44, fat: 14, fiber: 8, rating: 4, favorite: true, tags: ['Vegan', 'Healthy', 'Asian'], ingredients: ['Extra firm tofu', 'Brown rice', 'Edamame', 'Cucumber', 'Sesame dressing', 'Pickled ginger', 'Nori'], instructions: 'Press and cube tofu, coat in cornstarch. Fry until golden and crispy. Serve over brown rice with edamame, cucumber, and sesame dressing.', imageUrl: 'https://images.unsplash.com/photo-1546833998-877b37c2e5c6?w=400' },
+        { id: '23', title: 'Butternut Squash Soup', cookTime: '45 min', difficulty: 'Easy', calories: 220, protein: 6, carbs: 38, fat: 8, fiber: 6, rating: 5, favorite: false, tags: ['Vegetarian', 'Comfort', 'Healthy'], ingredients: ['Butternut squash', 'Onion', 'Garlic', 'Vegetable broth', 'Coconut milk', 'Thyme', 'Nutmeg'], instructions: 'Roast butternut squash until caramelized. Sauté onion and garlic. Blend with broth and coconut milk. Season with thyme and nutmeg.', imageUrl: 'https://images.unsplash.com/photo-1476718406336-bb5a9690ee2a?w=400' },
+        { id: '24', title: 'Pulled Pork Sandwich', cookTime: '6 hours', difficulty: 'Hard', calories: 620, protein: 45, carbs: 48, fat: 28, fiber: 4, rating: 5, favorite: true, tags: ['American', 'Comfort', 'High-Protein'], ingredients: ['Pork shoulder', 'BBQ sauce', 'Brioche bun', 'Coleslaw', 'Pickles', 'Spice rub', 'Apple cider vinegar'], instructions: 'Rub pork with spices. Slow cook until falling apart. Shred and mix with BBQ sauce. Serve on toasted buns with coleslaw.', imageUrl: 'https://images.unsplash.com/photo-1529042410759-befb1204b468?w=400' },
+        { id: '25', title: 'Margherita Pizza', cookTime: '25 min', difficulty: 'Medium', calories: 580, protein: 24, carbs: 72, fat: 20, fiber: 4, rating: 5, favorite: false, tags: ['Italian', 'Vegetarian', 'Comfort'], ingredients: ['Pizza dough', 'San Marzano tomatoes', 'Fresh mozzarella', 'Fresh basil', 'Olive oil', 'Garlic', 'Sea salt'], instructions: 'Stretch dough into circle. Top with crushed tomatoes, torn mozzarella, and basil. Bake at high heat until crispy and bubbly.', imageUrl: 'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=400' },
+        { id: '26', title: 'Coconut Curry Lentils', cookTime: '35 min', difficulty: 'Easy', calories: 340, protein: 18, carbs: 52, fat: 10, fiber: 16, rating: 4, favorite: true, tags: ['Vegan', 'Indian', 'Healthy', 'High-Protein'], ingredients: ['Red lentils', 'Coconut milk', 'Curry powder', 'Tomatoes', 'Spinach', 'Ginger', 'Garlic', 'Cilantro'], instructions: 'Cook lentils with curry spices. Add coconut milk and tomatoes. Simmer until creamy. Stir in fresh spinach and cilantro.', imageUrl: 'https://images.unsplash.com/photo-1588166524941-3bf61a9c41db?w=400' },
+        { id: '27', title: 'Shrimp Scampi', cookTime: '20 min', difficulty: 'Easy', calories: 380, protein: 34, carbs: 28, fat: 16, fiber: 2, rating: 5, favorite: false, tags: ['Seafood', 'Italian', 'Quick', 'High-Protein'], ingredients: ['Shrimp', 'Linguine', 'Butter', 'White wine', 'Lemon', 'Garlic', 'Parsley', 'Red pepper flakes'], instructions: 'Cook pasta. Sauté shrimp with garlic in butter and white wine. Toss with pasta, lemon juice, and parsley. Serve immediately.', imageUrl: 'https://images.unsplash.com/photo-1633504581786-316c8002b1b2?w=400' },
+        { id: '28', title: 'Falafel Plate', cookTime: '40 min', difficulty: 'Medium', calories: 420, protein: 16, carbs: 58, fat: 14, fiber: 12, rating: 4, favorite: false, tags: ['Mediterranean', 'Vegan', 'Healthy'], ingredients: ['Chickpeas', 'Parsley', 'Cumin', 'Pita bread', 'Tahini', 'Tomatoes', 'Cucumber', 'Lettuce'], instructions: 'Blend chickpeas with spices and herbs. Form into balls and fry until golden. Serve with pita, fresh vegetables, and tahini sauce.', imageUrl: 'https://images.unsplash.com/photo-1593415829085-4b9c5c7a17db?w=400' },
+        { id: '29', title: 'Teriyaki Chicken Wings', cookTime: '45 min', difficulty: 'Easy', calories: 520, protein: 38, carbs: 32, fat: 24, fiber: 2, rating: 5, favorite: true, tags: ['Asian', 'High-Protein', 'Comfort'], ingredients: ['Chicken wings', 'Teriyaki sauce', 'Honey', 'Garlic', 'Ginger', 'Sesame seeds', 'Green onions'], instructions: 'Marinate wings in teriyaki sauce. Bake until crispy. Glaze with honey-teriyaki mixture. Garnish with sesame seeds and green onions.', imageUrl: 'https://images.unsplash.com/photo-1527477396000-e27163b481c2?w=400' },
+        { id: '30', title: 'Acai Bowl Deluxe', cookTime: '10 min', difficulty: 'Easy', calories: 360, protein: 12, carbs: 58, fat: 10, fiber: 14, rating: 5, favorite: true, tags: ['Breakfast', 'Healthy', 'Quick', 'Vegan'], ingredients: ['Acai puree', 'Banana', 'Berries', 'Granola', 'Coconut', 'Almond butter', 'Hemp seeds', 'Honey'], instructions: 'Blend acai with banana until thick. Pour into bowl. Top with granola, berries, coconut, almond butter, and hemp seeds.', imageUrl: 'https://images.unsplash.com/photo-1590301157890-4810ed352733?w=400' }
+      ]);
+
+      const [mealPlan, setMealPlan] = useState({});
+      const [pantry, setPantry] = useState([
+        { id: '1', item: 'Chicken Breast', expires: '2025-11-22', category: 'Meat', quantity: '500g' },
+        { id: '2', item: 'Broccoli', expires: '2025-11-19', category: 'Vegetables', quantity: '1 head' },
+        { id: '3', item: 'Fresh Salmon', expires: '2025-11-20', category: 'Seafood', quantity: '2 fillets' },
+        { id: '4', item: 'Greek Yogurt', expires: '2025-11-25', category: 'Dairy', quantity: '500ml' },
+        { id: '5', item: 'Mixed Berries', expires: '2025-11-21', category: 'Fruits', quantity: '300g' },
+        { id: '6', item: 'Spinach', expires: '2025-11-19', category: 'Vegetables', quantity: '200g' },
+        { id: '7', item: 'Eggs', expires: '2025-11-28', category: 'Dairy', quantity: '12 count' },
+        { id: '8', item: 'Cheddar Cheese', expires: '2025-12-05', category: 'Dairy', quantity: '250g' },
+        { id: '9', item: 'Cherry Tomatoes', expires: '2025-11-23', category: 'Vegetables', quantity: '300g' },
+        { id: '10', item: 'Avocados', expires: '2025-11-20', category: 'Fruits', quantity: '3 pieces' },
+        { id: '11', item: 'Bell Peppers', expires: '2025-11-24', category: 'Vegetables', quantity: '3 pieces' },
+        { id: '12', item: 'Quinoa', expires: '2026-03-15', category: 'Grains', quantity: '1kg' },
+        { id: '13', item: 'Brown Rice', expires: '2026-04-20', category: 'Grains', quantity: '2kg' },
+        { id: '14', item: 'Olive Oil', expires: '2026-01-10', category: 'Oils', quantity: '750ml' },
+        { id: '15', item: 'Garlic', expires: '2025-11-30', category: 'Vegetables', quantity: '1 bulb' },
+        { id: '16', item: 'Fresh Basil', expires: '2025-11-19', category: 'Herbs', quantity: '1 bunch' },
+        { id: '17', item: 'Shrimp', expires: '2025-11-18', category: 'Seafood', quantity: '400g' },
+        { id: '18', item: 'Almond Milk', expires: '2025-11-26', category: 'Dairy', quantity: '1L' },
+        { id: '19', item: 'Mushrooms', expires: '2025-11-21', category: 'Vegetables', quantity: '250g' },
+        { id: '20', item: 'Tofu', expires: '2025-11-27', category: 'Protein', quantity: '400g' },
+        { id: '21', item: 'Sweet Potatoes', expires: '2025-11-28', category: 'Vegetables', quantity: '1kg' },
+        { id: '22', item: 'Pasta', expires: '2026-06-15', category: 'Grains', quantity: '500g' },
+        { id: '23', item: 'Honey', expires: '2027-01-01', category: 'Condiments', quantity: '350ml' },
+        { id: '24', item: 'Lemon', expires: '2025-11-23', category: 'Fruits', quantity: '5 pieces' },
+        { id: '25', item: 'Ginger Root', expires: '2025-11-25', category: 'Vegetables', quantity: '200g' },
+        { id: '26', item: 'Coconut Milk', expires: '2025-12-10', category: 'Dairy', quantity: '400ml' },
+        { id: '27', item: 'Black Beans', expires: '2026-05-20', category: 'Protein', quantity: '500g' },
+        { id: '28', item: 'Tortillas', expires: '2025-11-22', category: 'Grains', quantity: '10 count' },
+        { id: '29', item: 'Parmesan', expires: '2025-12-05', category: 'Dairy', quantity: '200g' },
+        { id: '30', item: 'Cilantro', expires: '2025-11-19', category: 'Herbs', quantity: '1 bunch' }
+      ]);
+
+      const [activeTab, setActiveTab] = useState('calendar');
+      const [searchTerm, setSearchTerm] = useState('');
+      const [filterDifficulty, setFilterDifficulty] = useState('all');
+      const [filterTags, setFilterTags] = useState([]);
+      const [sortBy, setSortBy] = useState('rating');
+      const [showQuickView, setShowQuickView] = useState(null);
+      const [showTemplates, setShowTemplates] = useState(false);
+      const [showProfile, setShowProfile] = useState(false);
+      const [newPantryItem, setNewPantryItem] = useState({ item: '', expires: '', category: 'Other', quantity: '' });
+
+      const allTags = useMemo(() => {
+        const tags = new Set();
+        recipes.forEach(r => r.tags && r.tags.forEach(t => tags.add(t)));
+        return Array.from(tags);
+      }, [recipes]);
+
+      const filteredRecipes = useMemo(() => {
+        let filtered = recipes.filter(r => {
+          const matchesSearch = r.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                              r.ingredients.some(i => i.toLowerCase().includes(searchTerm.toLowerCase()));
+          const matchesDifficulty = filterDifficulty === 'all' || r.difficulty === filterDifficulty;
+          const matchesTags = filterTags.length === 0 || filterTags.some(tag => r.tags && r.tags.includes(tag));
+          return matchesSearch && matchesDifficulty && matchesTags;
+        });
+
+        filtered.sort((a, b) => {
+          if (sortBy === 'rating') return (b.rating || 0) - (a.rating || 0);
+          if (sortBy === 'calories') return a.calories - b.calories;
+          if (sortBy === 'time') return parseInt(a.cookTime) - parseInt(b.cookTime);
+          if (sortBy === 'protein') return (b.protein || 0) - (a.protein || 0);
+          return 0;
+        });
+
+        return filtered;
+      }, [recipes, searchTerm, filterDifficulty, filterTags, sortBy]);
+
+      const getDates = () => {
+        const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+        return days.map((day, i) => ({ day, date: `2025-11-${18 + i}` }));
+      };
+
+      const [notification, setNotification] = useState(null);
+
+      const showNotification = (message, type = 'success') => {
+        setNotification({ message, type });
+        setTimeout(() => setNotification(null), 3000);
+      };
+
+      const handleDrop = (date, mealType, recipeId) => {
+        const recipe = recipes.find(r => r.id === recipeId);
+        if (!recipe) return;
+        setMealPlan(prev => ({ ...prev, [`${date}-${mealType}`]: recipe }));
+        setUserStats(prev => ({
+          ...prev,
+          mealsPlanned: prev.mealsPlanned + 1,
+          healthyMeals: recipe.calories < 450 ? prev.healthyMeals + 1 : prev.healthyMeals,
+          quickMeals: parseInt(recipe.cookTime) <= 25 ? prev.quickMeals + 1 : prev.quickMeals
+        }));
+        showNotification(`✅ ${recipe.title} added to ${mealType}!`, 'success');
+      };
+
+      const handleRemove = (date, mealType) => {
+        const recipe = mealPlan[`${date}-${mealType}`];
+        setMealPlan(prev => {
+          const newPlan = { ...prev };
+          delete newPlan[`${date}-${mealType}`];
+          return newPlan;
+        });
+        if (recipe) {
+          showNotification(`🗑️ ${recipe.title} removed from ${mealType}`, 'info');
+        }
+      };
+
+      const handleRate = (recipeId, rating) => {
+        setRecipes(prev => prev.map(r => r.id === recipeId ? { ...r, rating } : r));
+        setUserStats(prev => ({ ...prev, recipesRated: prev.recipesRated + 1 }));
+        showNotification(`⭐ Recipe rated ${rating} stars!`, 'success');
+      };
+
+      const handleFavorite = (recipeId) => {
+        const recipe = recipes.find(r => r.id === recipeId);
+        const isFavoriting = !recipe.favorite;
+        setRecipes(prev => prev.map(r => r.id === recipeId ? { ...r, favorite: !r.favorite } : r));
+        if (isFavoriting) {
+          setUserStats(prev => ({ ...prev, favorites: prev.favorites + 1 }));
+        } else {
+          setUserStats(prev => ({ ...prev, favorites: Math.max(0, prev.favorites - 1) }));
+        }
+        showNotification(isFavoriting ? `❤️ Added to favorites!` : `💔 Removed from favorites`, 'info');
+      };
+
+      const handleApplyTemplate = (template) => {
+        const suitable = recipes.filter(template.filter);
+        if (suitable.length === 0) {
+          showNotification('⚠️ No recipes match this template!', 'warning');
+          return;
+        }
+
+        const newPlan = {};
+        const dates = getDates();
+        const mealTypes = ['Breakfast', 'Lunch', 'Dinner'];
+        
+        dates.forEach(({ date }) => {
+          mealTypes.forEach(mealType => {
+            const randomRecipe = suitable[Math.floor(Math.random() * suitable.length)];
+            newPlan[`${date}-${mealType}`] = randomRecipe;
+          });
+        });
+
+        setMealPlan(newPlan);
+        setShowTemplates(false);
+        setActiveTab('calendar');
+        showNotification(`🎉 ${template.name} template applied! Your week is planned!`, 'success');
+      };
+
+      const addPantryItem = () => {
+        if (!newPantryItem.item) {
+          showNotification('⚠️ Please enter an item name!', 'warning');
+          return;
+        }
+        setPantry(prev => [...prev, { id: Date.now().toString(), ...newPantryItem }]);
+        setNewPantryItem({ item: '', expires: '', category: 'Other', quantity: '' });
+        showNotification(`✅ ${newPantryItem.item} added to pantry!`, 'success');
+      };
+
+      const isExpiringSoon = (expiryDate) => {
+        if (!expiryDate) return false;
+        const days = Math.ceil((new Date(expiryDate) - new Date()) / (1000 * 60 * 60 * 24));
+        return days <= 3 && days >= 0;
+      };
+
+      // Show Profile Page if active
+      if (showProfile) {
+        return h(ProfilePage, {
+          user,
+          stats: userStats,
+          preferences: {},
+          onUpdateProfile: (updatedProfile) => {
+            console.log('Profile updated:', updatedProfile);
+            showNotification('✅ Profile updated successfully!', 'success');
+          },
+          onBack: () => setShowProfile(false)
+        });
+      }
+
+      return h('div', { className: `min-h-screen pb-8 ${darkMode ? 'dark-mode' : ''}` },
+        // Tutorial Overlay
+        showTutorial && h(TutorialOverlay, {
+          step: tutorialStep,
+          onNext: () => {
+            if (tutorialStep >= 5) {
+              setShowTutorial(false);
+              localStorage.setItem('tutorialCompleted', 'true');
+            } else {
+              setTutorialStep(tutorialStep + 1);
+            }
+          },
+          onSkip: () => {
+            setShowTutorial(false);
+            localStorage.setItem('tutorialCompleted', 'true');
+          }
+        }),
+
+        // Header
+        h('header', { className: 'glass border-b border-white/20 shadow-lg sticky top-0 z-40' },
+          h('div', { className: 'max-w-7xl mx-auto px-6 py-4' },
+            h('div', { className: 'flex items-center justify-between' },
+              h('div', { className: 'flex items-center gap-4' },
+                h('div', { className: 'w-12 h-12 gradient-bg-animated rounded-xl flex items-center justify-center shadow-lg animate-glow' },
+                  h('i', { className: 'fas fa-utensils text-white text-xl animate-float' })
+                ),
+                h('div', null,
+                  h('h1', { className: 'text-2xl font-bold gradient-text' }, 'Culina Pro'),
+                  h('p', { className: 'text-xs text-gray-600' }, 'Smart Meal Planning Platform')
+                )
+              ),
+              h('div', { className: 'flex items-center gap-3' },
+                h('button', {
+                  onClick: () => setDarkMode(!darkMode),
+                  className: 'w-10 h-10 glass rounded-lg flex items-center justify-center hover:shadow-lg transition-all',
+                  title: 'Toggle Dark Mode'
+                },
+                  h('i', { className: `fas ${darkMode ? 'fa-sun text-yellow-400' : 'fa-moon text-indigo-600'}` })
+                ),
+                h('button', {
+                  onClick: () => { setShowTutorial(true); setTutorialStep(0); },
+                  className: 'w-10 h-10 glass rounded-lg flex items-center justify-center hover:shadow-lg transition-all',
+                  title: 'Show Tutorial'
+                },
+                  h('i', { className: 'fas fa-question-circle text-indigo-600' })
+                ),
+                h('button', { 
+                  className: 'quick-plans-btn px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg font-medium hover:shadow-lg transition-all flex items-center gap-2',
+                  onClick: () => setShowTemplates(true)
+                },
+                  h('i', { className: 'fas fa-magic' }),
+                  h('span', { className: 'hidden sm:inline' }, 'Quick Plans')
+                ),
+                h('div', { className: 'flex items-center gap-3' },
+                  h('div', { className: 'text-right hidden sm:block' },
+                    h('div', { className: 'text-sm font-semibold text-gray-800' }, user.name),
+                    h('div', { className: 'text-xs text-gray-500' }, user.email)
+                  ),
+                  h('button', {
+                    onClick: () => setShowProfile(true),
+                    className: 'w-10 h-10 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-full flex items-center justify-center text-white font-bold shadow-lg hover:scale-110 transition-transform cursor-pointer'
+                  }, 
+                    user.name.charAt(0).toUpperCase()
+                  ),
+                  h('button', {
+                    onClick: onLogout,
+                    className: 'px-3 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors text-sm font-medium'
+                  }, 
+                    h('i', { className: 'fas fa-sign-out-alt mr-1' }),
+                    h('span', { className: 'hidden sm:inline' }, 'Logout')
+                  )
+                )
+              )
+            )
+          )
+        ),
+
+        // Tab Navigation
+        h('div', { className: 'max-w-7xl mx-auto px-6 mt-6' },
+          h('div', { className: 'flex gap-2 bg-white rounded-xl p-1 shadow-lg border border-gray-100' },
+            [
+              { id: 'calendar', label: 'Meal Calendar', icon: 'fa-calendar-alt' },
+              { id: 'recipes', label: 'Recipe Library', icon: 'fa-book' },
+              { id: 'pantry', label: 'Smart Pantry', icon: 'fa-warehouse' },
+              { id: 'insights', label: 'Insights', icon: 'fa-chart-line' },
+              { id: 'music', label: 'Music', icon: 'fa-music' }
+            ].map(tab =>
+              h('button', {
+                key: tab.id,
+                onClick: () => setActiveTab(tab.id),
+                className: `flex-1 px-4 py-2 rounded-lg font-medium transition-all duration-300 ${activeTab === tab.id ? 'gradient-bg-animated text-white shadow-lg transform scale-105' : 'text-gray-600 hover:bg-gradient-to-r hover:from-indigo-50 hover:to-purple-50'}`
+              },
+                h('i', { className: `fas ${tab.icon} mr-2 ${activeTab === tab.id ? 'animate-float' : ''}` }),
+                h('span', { className: 'hidden sm:inline' }, tab.label)
+              )
+            )
+          )
+        ),
+
+        // Main Content
+        h('div', { className: 'max-w-7xl mx-auto px-6 mt-6' },
+          // Calendar Tab
+          activeTab === 'calendar' && h('div', { className: 'space-y-6' },
+            h('div', { className: 'grid grid-cols-1 lg:grid-cols-7 gap-4' },
+              getDates().map(({ day, date }, index) =>
+                h('div', { 
+                  key: date, 
+                  className: 'glass rounded-xl shadow-lg p-4 animate-bounce-in hover:shadow-2xl transition-shadow',
+                  style: { animationDelay: `${index * 0.1}s` }
+                },
+                  h('div', { className: 'text-center mb-3 pb-3 border-b border-white/30 relative' },
+                    h('div', { className: 'text-sm font-bold text-gray-700 uppercase tracking-wide' }, day),
+                    h('div', { className: 'text-2xl font-bold gradient-text' }, formatDate(date).split(' ')[1]),
+                    date === '2025-11-17' && h('div', { className: 'absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full animate-pulse' })
+                  ),
+                  h('div', { className: 'space-y-2' },
+                    ['Breakfast', 'Lunch', 'Dinner'].map(mealType =>
+                      h(CalendarSlot, {
+                        key: `${date}-${mealType}`,
+                        date,
+                        mealType,
+                        recipe: mealPlan[`${date}-${mealType}`],
+                        onDrop: handleDrop,
+                        onRemove: handleRemove,
+                        onQuickView: setShowQuickView
+                      })
+                    )
+                  )
+                )
+              )
+            ),
+            h('div', { className: 'grid grid-cols-1 lg:grid-cols-2 gap-6' },
+              h(GroceryList, { mealPlan, recipes }),
+              h(NutritionDashboard, { mealPlan })
+            )
+          ),
+
+          // Recipes Tab
+          activeTab === 'recipes' && h('div', null,
+            h('div', { className: 'glass rounded-xl shadow-lg p-6 mb-6' },
+              h('div', { className: 'grid grid-cols-1 md:grid-cols-4 gap-4' },
+                h('input', {
+                  type: 'text',
+                  value: searchTerm,
+                  onChange: (e) => setSearchTerm(e.target.value),
+                  placeholder: 'Search recipes or ingredients...',
+                  className: 'px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent'
+                }),
+                h('select', {
+                  value: filterDifficulty,
+                  onChange: (e) => setFilterDifficulty(e.target.value),
+                  className: 'px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500'
+                },
+                  h('option', { value: 'all' }, 'All Difficulties'),
+                  h('option', { value: 'Easy' }, 'Easy'),
+                  h('option', { value: 'Medium' }, 'Medium'),
+                  h('option', { value: 'Hard' }, 'Hard')
+                ),
+                h('select', {
+                  value: sortBy,
+                  onChange: (e) => setSortBy(e.target.value),
+                  className: 'px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500'
+                },
+                  h('option', { value: 'rating' }, 'Sort by Rating'),
+                  h('option', { value: 'calories' }, 'Sort by Calories'),
+                  h('option', { value: 'time' }, 'Sort by Time'),
+                  h('option', { value: 'protein' }, 'Sort by Protein')
+                ),
+                h('div', { className: 'flex gap-2' },
+                  h('button', {
+                    onClick: () => setFilterTags([]),
+                    className: 'flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium'
+                  }, h('i', { className: 'fas fa-redo mr-2' }), 'Reset')
+                )
+              ),
+              allTags.length > 0 && h('div', { className: 'flex flex-wrap gap-2 mt-4' },
+                allTags.map(tag =>
+                  h('button', {
+                    key: tag,
+                    onClick: () => setFilterTags(prev => 
+                      prev.includes(tag) ? prev.filter(t => t !== tag) : [...prev, tag]
+                    ),
+                    className: `px-3 py-1 rounded-full text-sm font-medium transition-all ${filterTags.includes(tag) ? 'bg-indigo-600 text-white' : 'bg-white text-gray-700 hover:bg-gray-100'}`
+                  }, tag)
+                )
+              )
+            ),
+            h('div', { className: 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6' },
+              filteredRecipes.map(recipe =>
+                h(RecipeCard, {
+                  key: recipe.id,
+                  recipe,
+                  onRate: handleRate,
+                  onFavorite: handleFavorite
+                })
+              )
+            ),
+            filteredRecipes.length === 0 && h('div', { className: 'glass rounded-xl p-12 text-center' },
+              h('i', { className: 'fas fa-search text-gray-300 text-6xl mb-4' }),
+              h('p', { className: 'text-gray-500 text-lg' }, 'No recipes found. Try different filters!')
+            )
+          ),
+
+          // Pantry Tab
+          activeTab === 'pantry' && h('div', { className: 'space-y-6' },
+            h('div', { className: 'glass rounded-xl shadow-lg p-6' },
+              h('h3', { className: 'text-xl font-bold text-gray-900 mb-4 flex items-center gap-2' },
+                h('i', { className: 'fas fa-warehouse text-indigo-600' }),
+                'Your Smart Pantry'
+              ),
+              h('div', { className: 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6' },
+                pantry.map((item, index) =>
+                  h('div', {
+                    key: item.id,
+                    className: `p-4 rounded-xl border-2 transition-all duration-300 hover:shadow-lg animate-slide-in ${isExpiringSoon(item.expires) ? 'bg-gradient-to-br from-yellow-50 to-orange-50 border-yellow-400 animate-pulse shadow-yellow-200' : 'bg-white border-gray-200 hover:border-indigo-300'}`,
+                    style: { animationDelay: `${index * 0.05}s` }
+                  },
+                    h('div', { className: 'flex items-start justify-between mb-3' },
+                      h('div', { className: 'flex-1' },
+                        h('div', { className: 'font-bold text-gray-900 flex items-center gap-2' }, 
+                          h('span', null, item.item),
+                          isExpiringSoon(item.expires) && h('span', { className: 'text-lg' }, '⚠️')
+                        ),
+                        h('div', { className: 'text-sm text-indigo-600 font-medium mt-1' }, item.quantity),
+                        h('div', { className: 'inline-block px-2 py-0.5 text-xs bg-gray-100 text-gray-700 rounded-full mt-2' }, item.category)
+                      )
+                    ),
+                    item.expires && h('div', { className: `text-xs font-medium mt-2 px-2 py-1 rounded ${isExpiringSoon(item.expires) ? 'bg-yellow-100 text-yellow-800' : 'bg-gray-100 text-gray-600'}` },
+                      h('i', { className: 'far fa-calendar-alt mr-1' }),
+                      `${formatDate(item.expires)}`
+                    )
+                  )
+                )
+              ),
+              h('div', { className: 'bg-gradient-to-r from-indigo-50 to-purple-50 rounded-xl p-4' },
+                h('h4', { className: 'font-bold text-gray-900 mb-3' }, 'Add New Item'),
+                h('div', { className: 'grid grid-cols-1 sm:grid-cols-4 gap-3' },
+                  h('input', {
+                    type: 'text',
+                    value: newPantryItem.item,
+                    onChange: (e) => setNewPantryItem(prev => ({ ...prev, item: e.target.value })),
+                    placeholder: 'Item name',
+                    className: 'px-4 py-2 border border-gray-300 rounded-lg'
+                  }),
+                  h('input', {
+                    type: 'text',
+                    value: newPantryItem.quantity,
+                    onChange: (e) => setNewPantryItem(prev => ({ ...prev, quantity: e.target.value })),
+                    placeholder: 'Quantity',
+                    className: 'px-4 py-2 border border-gray-300 rounded-lg'
+                  }),
+                  h('input', {
+                    type: 'date',
+                    value: newPantryItem.expires,
+                    onChange: (e) => setNewPantryItem(prev => ({ ...prev, expires: e.target.value })),
+                    className: 'px-4 py-2 border border-gray-300 rounded-lg'
+                  }),
+                  h('button', {
+                    onClick: addPantryItem,
+                    className: 'px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg font-medium hover:shadow-lg transition-all'
+                  }, h('i', { className: 'fas fa-plus mr-2' }), 'Add Item')
+                )
+              )
+            )
+          ),
+
+          // Insights Tab
+          activeTab === 'insights' && h('div', { className: 'space-y-6' },
+            // Achievements
+            h(AchievementsPanel, { stats: userStats }),
+
+            // AI Recommendations & Cooking Timer
+            h('div', { className: 'grid grid-cols-1 lg:grid-cols-3 gap-6' },
+              h('div', { className: 'lg:col-span-2' },
+                h(AIRecommendations, { recipes, mealPlan, preferences: {} })
+              ),
+              h(CookingTimer, null)
+            ),
+
+            // Recipe Collections
+            h(RecipeCollections, { recipes, onAddToCollection: () => {} }),
+
+            // Top Rated & Favorites
+            h('div', { className: 'grid grid-cols-1 lg:grid-cols-2 gap-6' },
+              h('div', { className: 'glass rounded-xl shadow-lg p-6' },
+                h('h3', { className: 'text-lg font-bold text-gray-900 mb-4 flex items-center gap-2' },
+                  h('i', { className: 'fas fa-trophy text-yellow-500' }),
+                  'Top Rated Recipes'
+                ),
+                h('div', { className: 'space-y-3' },
+                  recipes
+                    .sort((a, b) => (b.rating || 0) - (a.rating || 0))
+                    .slice(0, 5)
+                    .map(recipe =>
+                      h('div', { key: recipe.id, className: 'flex items-center gap-3 p-3 bg-white rounded-lg hover:shadow-md transition-shadow cursor-pointer', onClick: () => setShowQuickView(recipe) },
+                        h('img', { src: recipe.imageUrl, className: 'w-16 h-16 rounded-lg object-cover', alt: '' }),
+                        h('div', { className: 'flex-1' },
+                          h('div', { className: 'font-semibold text-gray-900' }, recipe.title),
+                          h(StarRating, { rating: recipe.rating, readonly: true })
+                        )
+                      )
+                    )
+                )
+              ),
+              h('div', { className: 'glass rounded-xl shadow-lg p-6' },
+                h('h3', { className: 'text-lg font-bold text-gray-900 mb-4 flex items-center gap-2' },
+                  h('i', { className: 'fas fa-heart text-red-500' }),
+                  'Your Favorites'
+                ),
+                h('div', { className: 'space-y-3' },
+                  recipes
+                    .filter(r => r.favorite)
+                    .slice(0, 5)
+                    .map(recipe =>
+                      h('div', { key: recipe.id, className: 'flex items-center gap-3 p-3 bg-white rounded-lg hover:shadow-md transition-shadow cursor-pointer', onClick: () => setShowQuickView(recipe) },
+                        h('img', { src: recipe.imageUrl, className: 'w-16 h-16 rounded-lg object-cover', alt: '' }),
+                        h('div', { className: 'flex-1' },
+                          h('div', { className: 'font-semibold text-gray-900' }, recipe.title),
+                          h('div', { className: 'text-sm text-gray-600' }, `${recipe.calories} cal • ${recipe.cookTime}`)
+                        )
+                      )
+                    ),
+                  recipes.filter(r => r.favorite).length === 0 &&
+                    h('p', { className: 'text-gray-500 text-center py-8' }, 'No favorites yet. Click ❤️ on recipes!')
+                )
+              )
+            ),
+            h(NutritionDashboard, { mealPlan }),
+            h('div', { className: 'glass rounded-xl shadow-lg p-6' },
+              h('h3', { className: 'text-lg font-bold text-gray-900 mb-4' }, '🎯 Quick Start Templates'),
+              h(MealTemplates, { onApplyTemplate: handleApplyTemplate, recipes })
+            )
+          ),
+
+          // Music Tab
+          activeTab === 'music' && h('div', null,
+            h(MusicPlayer)
+          )
+        ),
+
+        // Modals
+        h(Modal, {
+          isOpen: showTemplates,
+          onClose: () => setShowTemplates(false),
+          title: '🎯 Quick Meal Plan Templates'
+        },
+          h(MealTemplates, { onApplyTemplate: handleApplyTemplate, recipes })
+        ),
+
+        showQuickView && h(Modal, {
+          isOpen: true,
+          onClose: () => setShowQuickView(null),
+          title: showQuickView.title
+        },
+          h('div', { className: 'space-y-4' },
+            h('img', { src: showQuickView.imageUrl, className: 'w-full h-64 object-cover rounded-lg', alt: '' }),
+            h('div', { className: 'flex items-center justify-between' },
+              h(StarRating, { rating: showQuickView.rating || 0, onRate: (r) => handleRate(showQuickView.id, r) }),
+              h('button', {
+                onClick: () => handleFavorite(showQuickView.id),
+                className: 'px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600'
+              }, h('i', { className: `fas fa-heart mr-2` }), showQuickView.favorite ? 'Unfavorite' : 'Favorite')
+            ),
+            h('div', { className: 'grid grid-cols-3 gap-3' },
+              h('div', { className: 'text-center p-3 bg-gray-50 rounded-lg' },
+                h('div', { className: 'text-sm text-gray-600' }, 'Cook Time'),
+                h('div', { className: 'font-bold text-gray-900' }, showQuickView.cookTime)
+              ),
+              h('div', { className: 'text-center p-3 bg-gray-50 rounded-lg' },
+                h('div', { className: 'text-sm text-gray-600' }, 'Calories'),
+                h('div', { className: 'font-bold text-gray-900' }, showQuickView.calories)
+              ),
+              h('div', { className: 'text-center p-3 bg-gray-50 rounded-lg' },
+                h('div', { className: 'text-sm text-gray-600' }, 'Difficulty'),
+                h('div', { className: 'font-bold text-gray-900' }, showQuickView.difficulty)
+              )
+            ),
+            h('div', null,
+              h('h4', { className: 'font-bold text-gray-900 mb-2' }, 'Ingredients'),
+              h('ul', { className: 'list-disc list-inside space-y-1' },
+                showQuickView.ingredients.map((ing, i) =>
+                  h('li', { key: i, className: 'text-gray-700' }, ing)
+                )
+              )
+            ),
+            h('div', null,
+              h('h4', { className: 'font-bold text-gray-900 mb-2' }, 'Instructions'),
+              h('p', { className: 'text-gray-700 leading-relaxed' }, showQuickView.instructions)
+            ),
+            showQuickView.tags && h('div', { className: 'flex flex-wrap gap-2' },
+              showQuickView.tags.map(tag =>
+                h('span', { key: tag, className: 'px-3 py-1 bg-indigo-100 text-indigo-700 rounded-full text-sm' }, tag)
+              )
+            )
+          )
+        ),
+
+        // Notification Toast
+        notification && h('div', { 
+          className: 'fixed bottom-6 right-6 z-50 animate-slide-up'
+        },
+          h('div', { 
+            className: `px-6 py-4 rounded-xl shadow-2xl flex items-center gap-3 ${
+              notification.type === 'success' ? 'bg-gradient-to-r from-green-500 to-emerald-600' :
+              notification.type === 'warning' ? 'bg-gradient-to-r from-yellow-500 to-orange-600' :
+              notification.type === 'info' ? 'bg-gradient-to-r from-blue-500 to-indigo-600' :
+              'bg-gradient-to-r from-red-500 to-pink-600'
+            } text-white`
+          },
+            h('div', { className: 'text-lg' }, 
+              notification.type === 'success' ? '✅' :
+              notification.type === 'warning' ? '⚠️' :
+              notification.type === 'info' ? 'ℹ️' : '❌'
+            ),
+            h('div', { className: 'font-medium' }, notification.message),
+            h('button', {
+              onClick: () => setNotification(null),
+              className: 'ml-2 hover:bg-white/20 rounded-full w-6 h-6 flex items-center justify-center transition-colors'
+            }, '×')
+          )
+        )
+      );
+    }
+
+    // ============ ROOT APP WITH AUTH ============
+    function App() {
+      const [user, setUser] = useState(null);
+      const [showIntro, setShowIntro] = useState(true);
+
+      const handleLogin = (userData) => {
+        setUser(userData);
+      };
+
+      const handleLogout = () => {
+        setUser(null);
+        setShowIntro(true);
+      };
+
+      const handleGetStarted = () => {
+        setShowIntro(false);
+      };
+
+      if (showIntro) {
+        return h(IntroPage, { onGetStarted: handleGetStarted });
+      }
+
+      if (!user) {
+        return h(LoginPage, { onLogin: handleLogin });
+      }
+
+      return h(Dashboard, { user, onLogout: handleLogout });
+    }
+
+      ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+    } catch (err) {
+      // Log to console and render error details into the DOM so it's visible without opening devtools
+      console.error('Culina Pro runtime error:', err);
+      try {
+        const root = document.getElementById('root');
+        if (root) {
+          root.innerHTML = '<div style="padding:24px;font-family:system-ui, sans-serif;color:#b91c1c;background:#fff7f7;border:1px solid #fee2e2;border-radius:8px;">' +
+            '<h2 style="margin-top:0;color:#991b1b">Runtime error</h2>' +
+            '<pre style="white-space:pre-wrap;word-break:break-word;color:#7f1d1d">' + (err && err.stack ? err.stack : String(err)) + '</pre>' +
+            '<p style="color:#7f1d1d">Open DevTools Console for more details.</p>' +
+            '</div>';
+        }
+      } catch (renderErr) {
+        console.error('Error rendering runtime failure notice:', renderErr);
+      }
+    }
+  </script>
+</body>
+</html>
