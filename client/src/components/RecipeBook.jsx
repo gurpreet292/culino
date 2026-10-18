@@ -1,6 +1,6 @@
 import React from 'react'
 import RecipeCard from './RecipeCard'
-import { Droppable, Draggable } from 'react-beautiful-dnd'
+import { Droppable, Draggable } from '@hello-pangea/dnd'
 
 export default function RecipeBook({ recipes }){
   return (

@@ -1,15 +1,11 @@
 import { doc, runTransaction } from 'firebase/firestore'
-import { db } from '../firebase'
+import { db, hasFirebaseConfig } from '../firebase'
 
-/**
- * Set a meal for a household on a given date and mealType.
- * mealType: e.g. 'Breakfast'|'Lunch'|'Dinner'
- * recipeId: the id of the recipe document
- */
-/**
- * Transactional setMeal: uses a Firestore transaction to atomically set the meal.
- */
 export async function setMeal(householdId, dateStr, mealType, recipeId){
+  if (!hasFirebaseConfig || !db) {
+    return { ok: true, demoMode: true }
+  }
+
   if(!householdId) throw new Error('householdId required')
   const householdRef = doc(db, 'households', householdId)
   return runTransaction(db, async (transaction)=>{
@@ -25,11 +21,11 @@ export async function setMeal(householdId, dateStr, mealType, recipeId){
   })
 }
 
-/**
- * Transactional removeMeal: removes a meal entry for mealType on dateStr.
- * Returns the removed meal object (or null) so callers can offer undo.
- */
 export async function removeMeal(householdId, dateStr, mealType){
+  if (!hasFirebaseConfig || !db) {
+    return { ok: true, demoMode: true }
+  }
+
   if(!householdId) throw new Error('householdId required')
   const householdRef = doc(db, 'households', householdId)
   return runTransaction(db, async (transaction)=>{

@@ -10,3 +10,8 @@ __pycache__/
 *.env
 .env.local
 *.sqlite
+client/node_modules/
+server/node_modules/
+dist/
+.vercel/
+node_modules/

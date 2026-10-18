@@ -1,7 +1,6 @@
 import { initializeApp } from 'firebase/app'
 import { getFirestore } from 'firebase/firestore'
 
-// Replace these values in client/.env or .env.local
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
@@ -11,7 +10,14 @@ const firebaseConfig = {
   appId: import.meta.env.VITE_FIREBASE_APP_ID,
 }
 
-const app = initializeApp(firebaseConfig)
-const db = getFirestore(app)
+const hasFirebaseConfig = Object.values(firebaseConfig).every((value) => value && String(value).trim() !== '')
 
-export { db }
+let db = null
+if (hasFirebaseConfig) {
+  const app = initializeApp(firebaseConfig)
+  db = getFirestore(app)
+} else {
+  console.info('[Culina] Firebase is not configured. Running in demo mode without Firestore.')
+}
+
+export { db, hasFirebaseConfig }

@@ -1,12 +1,512 @@
-<!doctype html>
-<html>
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Culina</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Culina - AI-Powered Meal Planner</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @keyframes slideIn { from { transform: translateX(-20px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    :root {
+      --bg-soft: #f5f7ff;
+      --panel: rgba(255,255,255,0.88);
+      --panel-strong: #ffffff;
+      --border: #e5e7eb;
+      --text: #111827;
+      --muted: #6b7280;
+      --primary: #4f46e5;
+      --primary-2: #8b5cf6;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      background:
+        radial-gradient(circle at top left, rgba(99,102,241,0.12), transparent 22%),
+        radial-gradient(circle at bottom right, rgba(168,85,247,0.12), transparent 24%),
+        linear-gradient(135deg, #f8fafc 0%, #eef2ff 38%, #f8fafc 100%);
+      color: var(--text);
+      font-family: Inter, "Segoe UI", sans-serif;
+    }
+    .animate-slide-in { animation: slideIn 0.3s ease-out; }
+    .animate-fade-in { animation: fadeIn 0.2s ease-out; }
+    .recipe-card { transition: all 0.2s ease; }
+    .recipe-card:hover { transform: translateY(-2px); box-shadow: 0 12px 24px rgba(79, 70, 229, 0.10); }
+    .calendar-slot { transition: all 0.2s; }
+    .calendar-slot:hover { background: #f0f9ff; border-color: #3b82f6; }
+    .dragging { opacity: 0.5; }
+    .drag-over { background: #dbeafe !important; border-color: #3b82f6 !important; }
+    .toast { position: fixed; bottom: 20px; right: 20px; z-index: 1000; }
+    .header-shell {
+      background: rgba(255,255,255,0.7);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    .soft-card {
+      background: var(--panel);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.04);
+    }
+    .stat-card {
+      background: linear-gradient(135deg, rgba(255,255,255,0.96), rgba(239,246,255,0.96));
+      border: 1px solid rgba(99, 102, 241, 0.12);
+      box-shadow: 0 12px 24px rgba(79, 70, 229, 0.05);
+    }
+    .nav-pill {
+      transition: all 0.2s ease;
+      box-shadow: inset 0 0 0 1px rgba(148,163,184,0.1);
+    }
+    .nav-pill:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px rgba(79, 70, 229, 0.08);
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-gray-50 to-gray-100">
+  <div id="root"></div>
+  
+  <script type="module">
+    import React from 'https://esm.sh/react@18.2.0';
+    import ReactDOM from 'https://esm.sh/react-dom@18.2.0/client';
+    import { useState, useEffect, useCallback } from 'https://esm.sh/react@18.2.0';
+
+    const { createElement: h, Fragment } = React;
+
+    function Toast({ message, type = 'info', onClose }) {
+      useEffect(() => {
+        const timer = setTimeout(onClose, 3000);
+        return () => clearTimeout(timer);
+      }, [onClose]);
+
+      const colors = {
+        success: 'bg-green-500',
+        error: 'bg-red-500',
+        info: 'bg-blue-500',
+        warning: 'bg-yellow-500'
+      };
+
+      return h('div', { className: `toast animate-slide-in ${colors[type]} text-white px-4 py-3 rounded-lg shadow-lg flex items-center gap-2` },
+        h('span', null, message),
+        h('button', { onClick: onClose, className: 'ml-2 font-bold' }, '×')
+      );
+    }
+
+    function RecipeImage({ src, alt, fallbackText }) {
+      const [imageSrc, setImageSrc] = useState(src || '/recipe-fallback.svg');
+      const [hasError, setHasError] = useState(false);
+
+      const handleError = () => {
+        if (!hasError) {
+          setHasError(true);
+          setImageSrc('/recipe-fallback.svg');
+        }
+      };
+
+      if (hasError) {
+        return h('div', {
+          className: 'w-14 h-14 rounded-lg bg-gradient-to-br from-indigo-500 via-violet-500 to-orange-400 flex items-center justify-center text-lg font-bold text-white shadow-sm',
+          title: alt
+        }, fallbackText || alt?.slice(0, 1)?.toUpperCase() || '🍽');
+      }
+
+      return h('img', {
+        src: imageSrc,
+        alt,
+        loading: 'lazy',
+        referrerPolicy: 'no-referrer',
+        className: 'w-14 h-14 object-cover rounded-lg',
+        onError: handleError
+      });
+    }
+
+    function RecipeCard({ recipe, onDragStart, onAddToCalendar }) {
+      const [expanded, setExpanded] = useState(false);
+      
+      return h('div', { 
+        className: 'recipe-card bg-white rounded-lg shadow-sm border border-gray-200 p-3 cursor-move',
+        draggable: true,
+        onDragStart: (e) => {
+          e.dataTransfer.setData('recipeId', recipe.id);
+          e.currentTarget.classList.add('dragging');
+        },
+        onDragEnd: (e) => e.currentTarget.classList.remove('dragging')
+      },
+        h('div', { onClick: () => setExpanded(!expanded) },
+          h('div', { className: 'flex items-center gap-3' },
+            h(RecipeImage, {
+              src: recipe.imageUrl,
+              alt: recipe.title,
+              fallbackText: recipe.title?.slice(0, 2) || '🍽'
+            }),
+            h('div', { className: 'flex-1' },
+              h('div', { className: 'font-semibold text-gray-900' }, recipe.title),
+              h('div', { className: 'text-xs text-gray-500' }, `${recipe.cookTime} • ${recipe.difficulty}`)
+            ),
+            h('button', { 
+              onClick: (e) => { e.stopPropagation(); setExpanded(!expanded); },
+              className: 'text-gray-400 hover:text-gray-600'
+            }, expanded ? '▲' : '▼')
+          )
+        ),
+        expanded && h('div', { className: 'mt-3 pt-3 border-t border-gray-100 animate-fade-in' },
+          h('div', { className: 'text-xs text-gray-700 mb-2' },
+            h('strong', null, 'Ingredients: '),
+            recipe.ingredients.join(', ')
+          ),
+          h('div', { className: 'text-xs text-gray-700 mb-3' },
+            h('strong', null, 'Instructions: '),
+            recipe.instructions
+          ),
+          h('div', { className: 'flex gap-2' },
+            h('button', {
+              onClick: () => onAddToCalendar(recipe),
+              className: 'text-xs px-3 py-1 bg-indigo-600 text-white rounded hover:bg-indigo-700'
+            }, 'Add to Calendar'),
+            h('span', { className: 'text-xs px-2 py-1 bg-green-50 text-green-700 rounded' }, 
+              `${recipe.calories} cal`
+            )
+          )
+        )
+      );
+    }
+
+    function CalendarSlot({ date, mealType, recipe, onDrop, onRemove }) {
+      const [dragOver, setDragOver] = useState(false);
+
+      return h('div', {
+        className: `calendar-slot p-2 rounded border-2 border-dashed min-h-20 ${dragOver ? 'drag-over' : 'border-gray-200'}`,
+        onDragOver: (e) => { e.preventDefault(); setDragOver(true); },
+        onDragLeave: () => setDragOver(false),
+        onDrop: (e) => {
+          e.preventDefault();
+          setDragOver(false);
+          const recipeId = e.dataTransfer.getData('recipeId');
+          onDrop(date, mealType, recipeId);
+        }
+      },
+        h('div', { className: 'text-xs font-medium text-gray-600 mb-1' }, mealType),
+        recipe ? h('div', { className: 'bg-indigo-50 p-2 rounded flex items-center justify-between group' },
+          h('div', { className: 'flex items-center gap-2 flex-1' },
+            h('img', { src: recipe.imageUrl, className: 'w-8 h-8 rounded object-cover', alt: '' }),
+            h('span', { className: 'text-xs font-medium text-gray-800' }, recipe.title)
+          ),
+          h('button', {
+            onClick: () => onRemove(date, mealType),
+            className: 'text-red-500 hover:text-red-700 opacity-0 group-hover:opacity-100 transition-opacity'
+          }, '×')
+        ) : h('div', { className: 'text-xs text-gray-400 text-center py-3' }, 
+          dragOver ? 'Drop here' : '+ Drag recipe'
+        )
+      );
+    }
+
+    function App() {
+      const [recipes, setRecipes] = useState([
+        { id: '1', title: 'Spicy Chicken Stir-Fry', cookTime: '25 min', difficulty: 'Easy', calories: 420, ingredients: ['Chicken', 'Broccoli', 'Bell Peppers', 'Soy Sauce', 'Ginger'], instructions: 'Heat oil, stir-fry chicken until golden, add vegetables and sauce.', imageUrl: 'https://images.unsplash.com/photo-1603133872878-684f208fb84b?w=400' },
+        { id: '2', title: 'Vegetarian Buddha Bowl', cookTime: '20 min', difficulty: 'Easy', calories: 350, ingredients: ['Quinoa', 'Chickpeas', 'Avocado', 'Kale', 'Tahini'], instructions: 'Cook quinoa, arrange with roasted chickpeas and fresh veggies.', imageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400' },
+        { id: '3', title: 'Salmon with Herbs', cookTime: '30 min', difficulty: 'Medium', calories: 480, ingredients: ['Salmon', 'Dill', 'Lemon', 'Olive Oil', 'Garlic'], instructions: 'Season salmon, bake at 400°F for 15-20 minutes.', imageUrl: 'https://images.unsplash.com/photo-1467003909585-2f8a72700288?w=400' },
+        { id: '4', title: 'Veggie Pasta Primavera', cookTime: '25 min', difficulty: 'Easy', calories: 390, ingredients: ['Pasta', 'Cherry Tomatoes', 'Zucchini', 'Parmesan', 'Basil'], instructions: 'Cook pasta, sauté vegetables, toss together with olive oil.', imageUrl: 'https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?w=400' }
+      ]);
+
+      const [mealPlan, setMealPlan] = useState({});
+      const [pantry, setPantry] = useState([
+        { id: '1', item: 'Milk', expires: '2025-11-20', category: 'Dairy' },
+        { id: '2', item: 'Broccoli', expires: '2025-11-18', category: 'Vegetables' },
+        { id: '3', item: 'Chicken Breast', expires: '2025-11-22', category: 'Meat' },
+        { id: '4', item: 'Quinoa', expires: '2025-12-01', category: 'Grains' }
+      ]);
+      const [newItem, setNewItem] = useState('');
+      const [newExpiry, setNewExpiry] = useState('');
+      const [aiPrompt, setAiPrompt] = useState('');
+      const [toast, setToast] = useState(null);
+      const [searchTerm, setSearchTerm] = useState('');
+      const [filterDifficulty, setFilterDifficulty] = useState('all');
+
+      const showToast = useCallback((message, type = 'info') => {
+        setToast({ message, type });
+      }, []);
+
+      const getDates = () => {
+        const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+        return days.map((day, i) => ({ day, date: `2025-11-${18 + i}` }));
+      };
+
+      const handleDrop = (date, mealType, recipeId) => {
+        const recipe = recipes.find(r => r.id === recipeId);
+        if (!recipe) return;
+        
+        setMealPlan(prev => ({
+          ...prev,
+          [`${date}-${mealType}`]: recipe
+        }));
+        showToast(`${recipe.title} added to ${mealType}`, 'success');
+      };
+
+      const handleRemove = (date, mealType) => {
+        setMealPlan(prev => {
+          const newPlan = { ...prev };
+          delete newPlan[`${date}-${mealType}`];
+          return newPlan;
+        });
+        showToast('Meal removed', 'info');
+      };
+
+      const addPantryItem = () => {
+        if (!newItem) return;
+        setPantry(prev => [...prev, { 
+          id: Date.now().toString(), 
+          item: newItem, 
+          expires: newExpiry || null,
+          category: 'Other'
+        }]);
+        setNewItem('');
+        setNewExpiry('');
+        showToast('Item added to pantry', 'success');
+      };
+
+      const generateRecipe = () => {
+        if (!aiPrompt) return;
+        
+        const newRecipe = {
+          id: Date.now().toString(),
+          title: `AI: ${aiPrompt.slice(0, 30)}...`,
+          cookTime: '20 min',
+          difficulty: 'Easy',
+          calories: 350,
+          ingredients: ['AI-suggested ingredients'],
+          instructions: 'AI-generated cooking instructions based on your prompt.',
+          imageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400'
+        };
+        
+        setRecipes(prev => [newRecipe, ...prev]);
+        setAiPrompt('');
+        showToast('AI recipe generated!', 'success');
+      };
+
+      const isExpiringSoon = (expiryDate) => {
+        if (!expiryDate) return false;
+        const days = Math.ceil((new Date(expiryDate) - new Date()) / (1000 * 60 * 60 * 24));
+        return days <= 3 && days >= 0;
+      };
+
+      const filteredRecipes = recipes.filter(r => {
+        const matchesSearch = r.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                            r.ingredients.some(i => i.toLowerCase().includes(searchTerm.toLowerCase()));
+        const matchesDifficulty = filterDifficulty === 'all' || r.difficulty === filterDifficulty;
+        return matchesSearch && matchesDifficulty;
+      });
+
+      return h('div', { className: 'min-h-screen' },
+        h('header', { className: 'header-shell sticky top-0 z-20' },
+          h('div', { className: 'max-w-7xl mx-auto px-6 py-4' },
+            h('div', { className: 'flex items-center justify-between gap-4' },
+              h('div', { className: 'flex items-center gap-3' },
+                h('div', { className: 'w-12 h-12 bg-gradient-to-br from-indigo-500 via-violet-500 to-purple-600 rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-500/20' },
+                  h('span', { className: 'text-white text-2xl' }, '🍽️')
+                ),
+                h('div', null,
+                  h('h1', { className: 'text-2xl font-bold tracking-tight text-gray-900' }, 'Culina'),
+                  h('p', { className: 'text-xs font-medium text-gray-500' }, 'AI-Powered Meal Planning')
+                )
+              ),
+              h('div', { className: 'flex items-center gap-3 flex-wrap' },
+                h('a', { href: '/archive/index-pro.html', className: 'nav-pill text-xs px-3 py-2 rounded-full bg-indigo-50 text-indigo-700 font-semibold border border-indigo-200 hover:bg-indigo-100' }, 'Dashboard v1'),
+                h('a', { href: '/archive/culina-pro.html', className: 'nav-pill text-xs px-3 py-2 rounded-full bg-slate-100 text-slate-700 font-semibold border border-slate-200 hover:bg-slate-200' }, 'Pro'),
+                h('a', { href: '/archive/culina-ultimate.html', className: 'nav-pill text-xs px-3 py-2 rounded-full bg-emerald-50 text-emerald-700 font-semibold border border-emerald-200 hover:bg-emerald-100' }, 'Ultimate'),
+                h('div', { className: 'text-right' },
+                  h('div', { className: 'text-sm font-semibold text-gray-700' }, 'Demo User'),
+                  h('div', { className: 'text-xs text-gray-500' }, 'demo@culina.app')
+                ),
+                h('div', { className: 'w-10 h-10 bg-gradient-to-br from-blue-400 to-indigo-500 rounded-full flex items-center justify-center text-white font-semibold shadow-md' }, 'D')
+              )
+            )
+          )
+        ),
+
+        h('div', { className: 'max-w-7xl mx-auto px-6 py-6' },
+          h('div', { className: 'grid grid-cols-1 md:grid-cols-4 gap-4 mb-6' },
+            h('div', { className: 'stat-card rounded-2xl p-4' },
+              h('div', { className: 'flex items-center justify-between' },
+                h('div', null,
+                  h('p', { className: 'text-xs uppercase tracking-[0.14em] text-gray-500' }, 'Recipes'),
+                  h('p', { className: 'mt-2 text-2xl font-bold text-gray-900' }, String(recipes.length))
+                ),
+                h('div', { className: 'w-11 h-11 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-xl' }, '🍲')
+              )
+            ),
+            h('div', { className: 'stat-card rounded-2xl p-4' },
+              h('div', { className: 'flex items-center justify-between' },
+                h('div', null,
+                  h('p', { className: 'text-xs uppercase tracking-[0.14em] text-gray-500' }, 'Planned'),
+                  h('p', { className: 'mt-2 text-2xl font-bold text-gray-900' }, String(Object.keys(mealPlan).length))
+                ),
+                h('div', { className: 'w-11 h-11 rounded-xl bg-green-100 text-green-600 flex items-center justify-center text-xl' }, '📅')
+              )
+            ),
+            h('div', { className: 'stat-card rounded-2xl p-4' },
+              h('div', { className: 'flex items-center justify-between' },
+                h('div', null,
+                  h('p', { className: 'text-xs uppercase tracking-[0.14em] text-gray-500' }, 'Pantry'),
+                  h('p', { className: 'mt-2 text-2xl font-bold text-gray-900' }, String(pantry.length))
+                ),
+                h('div', { className: 'w-11 h-11 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-xl' }, '🥫')
+              )
+            ),
+            h('div', { className: 'stat-card rounded-2xl p-4' },
+              h('div', { className: 'flex items-center justify-between' },
+                h('div', null,
+                  h('p', { className: 'text-xs uppercase tracking-[0.14em] text-gray-500' }, 'AI Ready'),
+                  h('p', { className: 'mt-2 text-2xl font-bold text-gray-900' }, '94%')
+                ),
+                h('div', { className: 'w-11 h-11 rounded-xl bg-violet-100 text-violet-600 flex items-center justify-center text-xl' }, '✨')
+              )
+            )
+          )
+        ),
+
+        h('div', { className: 'flex max-w-7xl mx-auto px-6 pb-8' },
+          h('aside', { className: 'w-80 p-6 soft-card rounded-3xl mr-6 overflow-y-auto border border-slate-200/80' },
+            h('div', { className: 'mb-6 p-3 rounded-2xl bg-gradient-to-r from-indigo-50 via-violet-50 to-purple-50 border border-indigo-100' },
+              h('div', { className: 'flex items-center justify-between mb-2' },
+                h('p', { className: 'text-xs font-semibold uppercase tracking-[0.18em] text-indigo-600' }, 'Quick Actions'),
+                h('span', { className: 'text-xs px-2 py-1 rounded-full bg-white text-indigo-700 border border-indigo-100' }, 'Smart plan')
+              ),
+              h('div', { className: 'flex gap-2 flex-wrap' },
+                h('button', { className: 'px-3 py-2 rounded-full bg-white text-sm font-medium text-slate-700 border border-slate-200 hover:border-indigo-200 hover:text-indigo-700' }, 'Add meal'),
+                h('button', { className: 'px-3 py-2 rounded-full bg-white text-sm font-medium text-slate-700 border border-slate-200 hover:border-indigo-200 hover:text-indigo-700' }, 'Meal ideas'),
+                h('button', { className: 'px-3 py-2 rounded-full bg-white text-sm font-medium text-slate-700 border border-slate-200 hover:border-indigo-200 hover:text-indigo-700' }, 'Auto-fill')
+              )
+            ),
+            h('div', { className: 'mb-6' },
+              h('h2', { className: 'text-lg font-bold text-gray-900 mb-3' }, '📚 Recipe Book'),
+              h('input', {
+                type: 'text',
+                placeholder: 'Search recipes...',
+                value: searchTerm,
+                onChange: (e) => setSearchTerm(e.target.value),
+                className: 'w-full px-3 py-2.5 border border-gray-200 bg-white rounded-xl text-sm mb-2 shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-100 focus:border-indigo-300'
+              }),
+              h('select', {
+                value: filterDifficulty,
+                onChange: (e) => setFilterDifficulty(e.target.value),
+                className: 'w-full px-3 py-2.5 border border-gray-200 bg-white rounded-xl text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-100 focus:border-indigo-300'
+              },
+                h('option', { value: 'all' }, 'All Difficulties'),
+                h('option', { value: 'Easy' }, 'Easy'),
+                h('option', { value: 'Medium' }, 'Medium'),
+                h('option', { value: 'Hard' }, 'Hard')
+              )
+            ),
+            h('div', { className: 'space-y-3 mb-6' },
+              filteredRecipes.map(r => h(RecipeCard, { key: r.id, recipe: r, onAddToCalendar: (recipe) => showToast('Drag to calendar to add', 'info') }))
+            ),
+            h('div', { className: 'border-t border-gray-200 pt-6' },
+              h('h3', { className: 'font-bold text-gray-900 mb-3 flex items-center gap-2' },
+                h('span', null, '🤖'),
+                'AI Recipe Generator'
+              ),
+              h('textarea', {
+                value: aiPrompt,
+                onChange: (e) => setAiPrompt(e.target.value),
+                placeholder: 'E.g., "Quick dinner with chicken and broccoli"',
+                className: 'w-full px-3 py-2.5 border border-gray-200 bg-white rounded-xl text-sm resize-none h-24 mb-2 shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-100 focus:border-indigo-300'
+              }),
+              h('button', {
+                onClick: generateRecipe,
+                className: 'w-full px-4 py-2.5 bg-gradient-to-r from-indigo-600 to-violet-600 text-white rounded-xl font-semibold hover:from-indigo-700 hover:to-violet-700 shadow-lg shadow-indigo-500/20'
+              }, '✨ Generate Recipe')
+            )
+          ),
+
+          h('main', { className: 'flex-1 overflow-y-auto' },
+            h('div', { className: 'soft-card rounded-3xl p-6 mb-6 border border-slate-200/80' },
+              h('div', { className: 'flex items-center justify-between mb-4' },
+                h('div', null,
+                  h('p', { className: 'text-xs font-semibold uppercase tracking-[0.18em] text-indigo-600' }, 'This Week'),
+                  h('h2', { className: 'text-2xl font-bold text-gray-900 mt-1' }, '📅 Weekly Meal Plan')
+                ),
+                h('span', { className: 'text-xs px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold' }, 'On track')
+              ),
+              h('div', { className: 'grid grid-cols-7 gap-3' },
+                getDates().map(({ day, date }) =>
+                  h('div', { key: date, className: 'bg-white rounded-lg shadow-sm border border-gray-200 p-3' },
+                    h('div', { className: 'text-center mb-3' },
+                      h('div', { className: 'text-xs text-gray-500' }, day),
+                      h('div', { className: 'text-sm font-bold text-gray-900' }, date.split('-')[2])
+                    ),
+                    ['Breakfast', 'Lunch', 'Dinner'].map(mealType =>
+                      h(CalendarSlot, {
+                        key: `${date}-${mealType}`,
+                        date,
+                        mealType,
+                        recipe: mealPlan[`${date}-${mealType}`],
+                        onDrop: handleDrop,
+                        onRemove: handleRemove
+                      })
+                    )
+                  )
+                )
+              )
+            ),
+            h('div', { className: 'bg-white rounded-2xl shadow-sm border border-gray-200 p-6 mt-6' },
+              h('h2', { className: 'text-lg font-bold text-gray-900 mb-4 flex items-center gap-2' },
+                h('span', null, '🥫'),
+                'Smart Pantry'
+              ),
+              h('div', { className: 'grid grid-cols-2 gap-3 mb-4' },
+                pantry.map(p =>
+                  h('div', {
+                    key: p.id,
+                    className: `p-3 rounded-2xl border-2 ${isExpiringSoon(p.expires) ? 'bg-yellow-50 border-yellow-300' : 'bg-slate-50 border-slate-200'}`
+                  },
+                    h('div', { className: 'flex items-center justify-between' },
+                      h('div', null,
+                        h('div', { className: 'font-semibold text-gray-900 text-sm' }, p.item),
+                        h('div', { className: 'text-xs text-gray-500 mt-1' }, p.category),
+                        p.expires && h('div', { className: `text-xs mt-1 ${isExpiringSoon(p.expires) ? 'text-yellow-700 font-medium' : 'text-gray-500'}` },
+                          `Expires: ${p.expires}`
+                        )
+                      ),
+                      isExpiringSoon(p.expires) && h('span', { className: 'text-lg' }, '⚠️')
+                    )
+                  )
+                )
+              ),
+              h('div', { className: 'flex gap-2' },
+                h('input', {
+                  type: 'text',
+                  value: newItem,
+                  onChange: (e) => setNewItem(e.target.value),
+                  placeholder: 'Add item...',
+                  className: 'flex-1 px-3 py-2.5 border border-gray-200 rounded-xl text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-100 focus:border-indigo-300'
+                }),
+                h('input', {
+                  type: 'date',
+                  value: newExpiry,
+                  onChange: (e) => setNewExpiry(e.target.value),
+                  className: 'px-3 py-2.5 border border-gray-200 rounded-xl text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-100 focus:border-indigo-300'
+                }),
+                h('button', {
+                  onClick: addPantryItem,
+                  className: 'px-4 py-2.5 bg-gradient-to-r from-indigo-600 to-violet-600 text-white rounded-xl font-semibold hover:from-indigo-700 hover:to-violet-700 shadow-lg shadow-indigo-500/20'
+                }, '+ Add')
+              )
+            )
+          )
+        ),
+
+        toast && h(Toast, { 
+          message: toast.message, 
+          type: toast.type, 
+          onClose: () => setToast(null) 
+        })
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+  </script>
+</body>
 </html>

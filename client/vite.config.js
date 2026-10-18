@@ -3,14 +3,28 @@ import react from '@vitejs/plugin-react'
 
 // https://vitejs.dev/config/
 export default defineConfig({
+  base: './',
   plugins: [react()],
+  optimizeDeps: {
+    entries: ['src/**/*.js', 'src/**/*.jsx']
+  },
   server: {
+    host: '0.0.0.0',
     port: 5173,
     proxy: {
       '/api': {
         target: 'http://localhost:4000',
         changeOrigin: true
       }
+    }
+  },
+  preview: {
+    host: '0.0.0.0',
+    port: 4173
+  },
+  build: {
+    rollupOptions: {
+      input: 'index.html'
     }
   }
 })

@@ -6,7 +6,7 @@ import MealCalendar from './components/MealCalendar'
 import RecipeBook from './components/RecipeBook'
 import SmartPantry from './components/SmartPantry'
 import AiRecipeBrainstorm from './components/AiRecipeBrainstorm'
-import { DragDropContext } from 'react-beautiful-dnd'
+import { DragDropContext } from '@hello-pangea/dnd'
 import { setMeal } from './utils/mealPlan'
 
 function InnerApp(){

@@ -1,5 +1,5 @@
 import React from 'react'
-import { Droppable } from 'react-beautiful-dnd'
+import { Droppable } from '@hello-pangea/dnd'
 import { removeMeal, setMeal } from '../utils/mealPlan'
 import { useToast } from '../context/ToastContext'
 import { format, addDays, startOfWeek } from 'date-fns'
